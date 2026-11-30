@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-11-30T12:50:03Z",
+  "built_at": "2026-11-30T22:38:39Z",
   "package": {
     "name": "ductus",
-    "version": "0.0.22",
+    "version": "0.0.23",
     "display_name": "ductus",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "66a805d0aaa75e54c114d1e05c2f38ee0642fd21",
-    "short_commit": "66a805d",
+    "commit": "1bac376046ee776c28577abb972f926dc936a472",
+    "short_commit": "1bac376",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/ductus",
-    "commit_url": "https://github.com/addaix/ductus/commit/66a805d0aaa75e54c114d1e05c2f38ee0642fd21",
+    "commit_url": "https://github.com/addaix/ductus/commit/1bac376046ee776c28577abb972f926dc936a472",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/ductus",
-    "sha": "66a805d0aaa75e54c114d1e05c2f38ee0642fd21",
+    "sha": "1bac376046ee776c28577abb972f926dc936a472",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "46422184663",
-    "run_url": "https://github.com/addaix/ductus/actions/runs/46422184663",
+    "run_id": "46528882591",
+    "run_url": "https://github.com/addaix/ductus/actions/runs/46528882591",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,14 +60,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.22",
-    "relation": "same",
+    "latest": "0.0.24",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/ductus && cd ductus\ngit checkout 66a805d0aaa75e54c114d1e05c2f38ee0642fd21\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/ductus && cd ductus\ngit checkout 1bac376046ee776c28577abb972f926dc936a472\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.0.23) is behind the latest release on PyPI (0.0.24): `pip install ductus` gives newer code than these docs describe."
+    ]
   }
 }

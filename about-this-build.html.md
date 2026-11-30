@@ -2,16 +2,18 @@
 
 # About this build
 
-This documentation was built on **2026-11-30 12:50 UTC** from commit <a href="https://github.com/addaix/ductus/commit/66a805d0aaa75e54c114d1e05c2f38ee0642fd21"><code>66a805d</code></a> on branch <code>main</code>, for **ductus 0.0.22** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-11-30 22:38 UTC** from commit <a href="https://github.com/addaix/ductus/commit/1bac376046ee776c28577abb972f926dc936a472"><code>1bac376</code></a> on branch <code>main</code>, for **ductus 0.0.23** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.23) is behind the latest release on PyPI (0.0.24): `pip install ductus` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/ductus/commit/66a805d0aaa75e54c114d1e05c2f38ee0642fd21"><code>66a805d0aaa75e54c114d1e05c2f38ee0642fd21</code></a> |
+| Commit              | <a href="https://github.com/addaix/ductus/commit/1bac376046ee776c28577abb972f926dc936a472"><code>1bac376046ee776c28577abb972f926dc936a472</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -22,9 +24,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/ductus</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/ductus/actions/runs/46422184663">46422184663</a>        |
+| Run          | <a href="https://github.com/addaix/ductus/actions/runs/46528882591">46528882591</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>66a805d0aaa75e54c114d1e05c2f38ee0642fd21</code> (in the history of the built commit) |
+| Event commit | <code>1bac376046ee776c28577abb972f926dc936a472</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +51,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/ductus/0.0.22/">0.0.22</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/ductus/0.0.24/">0.0.24</a>, newer than the documented version (0.0.23).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/ductus && cd ductus
-git checkout 66a805d0aaa75e54c114d1e05c2f38ee0642fd21
+git checkout 1bac376046ee776c28577abb972f926dc936a472
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
