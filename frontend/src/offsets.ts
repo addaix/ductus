@@ -15,29 +15,18 @@
  * `Mapping`, which already speaks UTF-16, so nothing after this needs converting.
  */
 
+import { utf16IndexIn } from './pieces'
+
 /** Plain-text UTF-16 index → ProseMirror position. The one wrapper node costs 1. */
 const WRAPPER = 1
-
-/** Any UTF-16 high surrogate: the text holds at least one astral character. */
-const HIGH_SURROGATE = /[\uD800-\uDBFF]/
 
 /**
  * A function from a Python code-point offset into `text` to a ProseMirror position.
  *
- * Text with no astral character — nearly all of it — needs no table: the two counts
- * agree. Otherwise one pass records the UTF-16 index at which each code point starts.
- * An offset past the end (never produced by the server) clamps to the end rather than
- * inventing a position the document does not have.
+ * The conversion itself is the shared `utf16IndexIn` (see `pieces.ts`); this only adds
+ * the wrapper node's cost.
  */
 export function positionsIn(text: string): (offset: number) => number {
-  if (!HIGH_SURROGATE.test(text)) return (offset) => offset + WRAPPER
-  const unitAt: number[] = []
-  let units = 0
-  for (const char of text) {
-    unitAt.push(units)
-    units += char.length
-  }
-  unitAt.push(units)
-  const last = unitAt.length - 1
-  return (offset) => unitAt[Math.max(0, Math.min(offset, last))]! + WRAPPER
+  const indexOf = utf16IndexIn(text)
+  return (offset) => indexOf(offset) + WRAPPER
 }

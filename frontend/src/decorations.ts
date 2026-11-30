@@ -20,6 +20,7 @@
 
 import { Decoration } from 'prosemirror-view'
 
+import { piecesOf } from './pieces'
 import type { TrackedSignal } from './state'
 
 /**
@@ -70,18 +71,25 @@ export function placeable(signals: TrackedSignal[]): TrackedSignal[] {
  * score as though it were current.
  */
 export function decorationsFor(signals: TrackedSignal[], focused: string | null): Decoration[] {
-  return placeable(signals).map((s) => {
-    const { fill, line } = shade(s.signal.direction, s.signal.weight)
-    const classes = ['finding', `dir-${s.signal.direction}`]
-    if (s.unverified) classes.push('unverified')
-    if (s.id === focused) classes.push('focused')
-    return Decoration.inline(s.from, s.to, {
-      class: classes.join(' '),
-      style: s.unverified ? '' : `--fill:${fill};--line:${line}`,
-      'data-finding': s.id,
-      // The reason is in the list beside the text; the title is the fallback for a
-      // reader who is hovering rather than reading the list.
-      title: `${s.signal.name} (${s.signal.direction}) — ${s.signal.note}`,
+  // Cut at every boundary (shared `piecesOf`); paint a piece with the placed finding
+  // that covers it, so the visible result is the non-overlapping layer, as before.
+  const placed = placeable(signals)
+  const adapters = placed.map((s) => ({ start: s.from, end: s.to, s }))
+  return piecesOf(adapters)
+    .filter((p) => p.covers.length > 0)
+    .map((p) => {
+      const s = p.covers[0]!.s
+      const { fill, line } = shade(s.signal.direction, s.signal.weight)
+      const classes = ['finding', `dir-${s.signal.direction}`]
+      if (s.unverified) classes.push('unverified')
+      if (s.id === focused) classes.push('focused')
+      return Decoration.inline(p.start, p.end, {
+        class: classes.join(' '),
+        style: s.unverified ? '' : `--fill:${fill};--line:${line}`,
+        'data-finding': s.id,
+        // The reason is in the list beside the text; the title is the fallback for a
+        // reader who is hovering rather than reading the list.
+        title: `${s.signal.name} (${s.signal.direction}) — ${s.signal.note}`,
+      })
     })
-  })
 }
