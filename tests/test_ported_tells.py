@@ -38,6 +38,8 @@ def test_ported_rules_carry_their_tier_and_the_floor_weight():
             "participial-padding",
         ),
         ("The field is still in its infancy.", "growth-metaphor"),
+        ("She cultivated a sense of trust on the team.", "growth-metaphor"),
+        ("The studio incubates new startups.", "growth-metaphor"),
         ("They closed a seed round in March.", "growth-metaphor"),
     ],
 )
@@ -51,6 +53,10 @@ def test_ported_rule_fires_on_its_figure(text, rule):
         "The resonance of the cavity was measured at 440 Hz.",  # the noun stays clean
         "We used a random seed of 42.",  # the seed outside the startup phrase
         "That is a viable option.",  # viable outside "minimum viable"
+        "The cavity resonates at 440 Hz.",  # resonate, physical sense (#34)
+        "Samples were incubated at 37 C overnight.",  # lab sense (#34)
+        "Farmers cultivated rice and nurtured the seedlings.",  # farm sense (#34)
+        "A factor contributing to the development of asthma.",  # clinical sense (#34)
     ],
 )
 def test_ported_rules_refuse_the_literal_sense(text):
