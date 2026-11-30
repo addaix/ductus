@@ -174,6 +174,7 @@
 </tbody>
 </table>
 <p>On 1,500 further non-native essays held out from the calibration, the document rate is 0.9% (paragraph) and 0.8% (sentence). <strong>It was bought with recall, and the price is steep</strong>: the document verdict now calls 2 of 100 machine-written essays <code class="docutils literal notranslate"><span class="pre">leans-machine</span></code> where it called 25, so a document label is rare in both directions and the flagged <em>sentences</em>, which did not change, are where the evidence is. <a class="reference external" href="https://github.com/addaix/ductus/blob/HEAD/misc/docs/non-native-calibration.md" rel="nofollow noopener"><span class="xref myst"><code class="docutils literal notranslate"><span class="pre">non-native-calibration.md</span></code></span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a> has the pre-registered procedure and every number.</p>
+<p>The document verdict is <strong>conservative by design</strong>: it rarely fires, in either direction, so absence of a document label is not evidence that a text is human-written. It is kept for now and will be revisited when a new calibration run exists; the span-level findings are the evidence to read.</p>
 <p>That is down from 20.6% overall, then 6.0%, and the way it came down is worth knowing. Three rules were found to be matching <strong>nothing</strong> in machine-written text while implicating 86 human documents between them — two of them were simply broken, catching ordinary negation (“I did not eat from the tree but from the bush”) and the everyday correlative (“not only fast, but also simple”). And the document-level verdict was rebuilt so that it stops treating <em>accumulation</em> as <em>corroboration</em>: a long document used to be more likely to be accused for being long. <a class="reference external" href="https://github.com/addaix/ductus/blob/HEAD/misc/docs/reducing-false-accusations.md" rel="nofollow noopener"><span class="xref myst"><code class="docutils literal notranslate"><span class="pre">reducing-false-accusations.md</span></code></span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a> has the per-rule table and what it cost (nothing: not one correctly-flagged machine segment was lost).</p>
 <p>Two things still to take from it. <strong>A single flagged sentence is much better evidence than a flagged document.</strong> And the bias does <strong>not</strong> run the way the literature predicts: it tracks <em>formal, fluent, essayistic</em> writing rather than simple writing, because the deterministic detectors look for rhetorical constructions that good writers also use. Before the document threshold was calibrated (addaix/ductus#30), what remained was concentrated in intermediate and advanced non-native writers, at 10%.</p>
 </section>
@@ -416,7 +417,7 @@
 
 </section>
 </section>
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-11-23 21:36 UTC from <a href="https://github.com/addaix/ductus/commit/977f9d6d8a50171560ff7bec669475e3e94287dc">977f9d6</a> (main) · ductus 0.0.21 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-11-30 12:50 UTC from <a href="https://github.com/addaix/ductus/commit/66a805d0aaa75e54c114d1e05c2f38ee0642fd21">66a805d</a> (main) · ductus 0.0.22 · <a href="about-this-build.html">about this build</a></p>
 </div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
@@ -455,7 +456,7 @@
 </div>
 </footer>
 </div>
-<script src="_static/documentation_options.js?v=a11416ff"></script>
+<script src="_static/documentation_options.js?v=96ec9c95"></script>
 <script src="_static/doctools.js?v=fd6eb6e6"></script>
 <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="_static/clipboard.min.js?v=a7894cd8"></script>

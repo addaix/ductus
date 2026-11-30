@@ -1,4 +1,4 @@
-> built 2026-11-23 21:36 UTC from 977f9d6 (main) · ductus 0.0.21. Details: build_info.json
+> built 2026-11-30 12:50 UTC from 66a805d (main) · ductus 0.0.22. Details: build_info.json
 
 # index.html.md
 
@@ -50,6 +50,8 @@ It would be cheap to quote other people’s numbers and not measure our own. Acr
 | per sentence                            | 0.4%        | 1.6%           | 2.0%        | 0.4%             |
 
 On 1,500 further non-native essays held out from the calibration, the document rate is 0.9% (paragraph) and 0.8% (sentence). **It was bought with recall, and the price is steep**: the document verdict now calls 2 of 100 machine-written essays `leans-machine` where it called 25, so a document label is rare in both directions and the flagged *sentences*, which did not change, are where the evidence is. [`non-native-calibration.md`]() has the pre-registered procedure and every number.
+
+The document verdict is **conservative by design**: it rarely fires, in either direction, so absence of a document label is not evidence that a text is human-written. It is kept for now and will be revisited when a new calibration run exists; the span-level findings are the evidence to read.
 
 That is down from 20.6% overall, then 6.0%, and the way it came down is worth knowing. Three rules were found to be matching **nothing** in machine-written text while implicating 86 human documents between them — two of them were simply broken, catching ordinary negation (“I did not eat from the tree but from the bush”) and the everyday correlative (“not only fast, but also simple”). And the document-level verdict was rebuilt so that it stops treating *accumulation* as *corroboration*: a long document used to be more likely to be accused for being long. [`reducing-false-accusations.md`]() has the per-rule table and what it cost (nothing: not one correctly-flagged machine segment was lost).
 
@@ -2344,18 +2346,16 @@ True
 
 # About this build
 
-This documentation was built on **2026-11-23 21:36 UTC** from commit <a href="https://github.com/addaix/ductus/commit/977f9d6d8a50171560ff7bec669475e3e94287dc"><code>977f9d6</code></a> on branch <code>main</code>, for **ductus 0.0.21** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-11-30 12:50 UTC** from commit <a href="https://github.com/addaix/ductus/commit/66a805d0aaa75e54c114d1e05c2f38ee0642fd21"><code>66a805d</code></a> on branch <code>main</code>, for **ductus 0.0.22** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.21) is behind the latest release on PyPI (0.0.22): `pip install ductus` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/ductus/commit/977f9d6d8a50171560ff7bec669475e3e94287dc"><code>977f9d6d8a50171560ff7bec669475e3e94287dc</code></a> |
+| Commit              | <a href="https://github.com/addaix/ductus/commit/66a805d0aaa75e54c114d1e05c2f38ee0642fd21"><code>66a805d0aaa75e54c114d1e05c2f38ee0642fd21</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -2366,9 +2366,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/ductus</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/ductus/actions/runs/45271214720">45271214720</a>        |
+| Run          | <a href="https://github.com/addaix/ductus/actions/runs/46422184663">46422184663</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>977f9d6d8a50171560ff7bec669475e3e94287dc</code> (in the history of the built commit) |
+| Event commit | <code>66a805d0aaa75e54c114d1e05c2f38ee0642fd21</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -2393,13 +2393,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/ductus/0.0.22/">0.0.22</a>, newer than the documented version (0.0.21).
+Latest release: <a href="https://pypi.org/project/ductus/0.0.22/">0.0.22</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/ductus && cd ductus
-git checkout 977f9d6d8a50171560ff7bec669475e3e94287dc
+git checkout 66a805d0aaa75e54c114d1e05c2f38ee0642fd21
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
