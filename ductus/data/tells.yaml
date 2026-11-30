@@ -200,7 +200,8 @@ rules:
     # Source: styles/ai-tells/ResonateOveruse.yml
     message: '"resonate" for how an idea lands; say what connects and why'
     patterns:
-      - '\bresonat(?:e|es|ed|ing)\b'
+      # Idea senses only: "resonates with / deeply / strongly"; "the cavity resonates at 440 Hz" is literal.
+      - '\bresonat(?:e|es|ed|ing)\s+(?:with|among|deeply|strongly|powerfully|so\s+well|well)\b'
 
   - id: participial-padding
     tier: W
@@ -211,7 +212,7 @@ rules:
     # counted twice.
     message: 'a participial phrase that pads; delete it or make the point concrete'
     patterns:
-      - '\b(?:symbolizing\s+its|symbolizing\s+the|contributing\s+to\s+its|contributing\s+to\s+the\s+development|contributing\s+to\s+the\s+growth|contributing\s+to\s+the\s+overall|contributing\s+to\s+a\s+more|contributing\s+to\s+the\s+region|reinforcing\s+its\s+position|reinforcing\s+its\s+role|reinforcing\s+its\s+commitment|reinforcing\s+the\s+importance|solidifying\s+its\s+position|solidifying\s+its\s+role|solidifying\s+its\s+place|cementing\s+its\s+position|cementing\s+its\s+role|cementing\s+its\s+place|ensuring\s+a\s+smooth|ensuring\s+a\s+more|fostering\s+a\s+sense\s+of|fostering\s+a\s+culture\s+of|fostering\s+a\s+more|fostering\s+an\s+environment|shaping\s+the\s+future|shaping\s+the\s+trajectory|shaping\s+the\s+direction|paving\s+the\s+way\s+for\s+a|setting\s+the\s+stage\s+for\s+a|marking\s+a\s+significant|marking\s+a\s+turning|marking\s+a\s+new)\b'
+      - '\b(?:symbolizing\s+its|symbolizing\s+the|contributing\s+to\s+its|contributing\s+to\s+the\s+growth|contributing\s+to\s+the\s+overall|contributing\s+to\s+a\s+more|contributing\s+to\s+the\s+region|reinforcing\s+its\s+position|reinforcing\s+its\s+role|reinforcing\s+its\s+commitment|reinforcing\s+the\s+importance|solidifying\s+its\s+position|solidifying\s+its\s+role|solidifying\s+its\s+place|cementing\s+its\s+position|cementing\s+its\s+role|cementing\s+its\s+place|ensuring\s+a\s+smooth|ensuring\s+a\s+more|fostering\s+a\s+sense\s+of|fostering\s+a\s+culture\s+of|fostering\s+a\s+more|fostering\s+an\s+environment|shaping\s+the\s+future|shaping\s+the\s+trajectory|shaping\s+the\s+direction|paving\s+the\s+way\s+for\s+a|setting\s+the\s+stage\s+for\s+a|marking\s+a\s+significant|marking\s+a\s+turning|marking\s+a\s+new)\b'
 
   - id: growth-metaphor
     tier: S
@@ -219,13 +220,14 @@ rules:
     # Source: styles/ai-tells/GrowthMetaphors.yml
     message: 'a growth metaphor (nascent, nurture, incubate); say what literally happens'
     patterns:
-      - '\bincubat(?:e|es|ed|ing|ion|or|ors)\b'
+      # Qualified: literal lab and farm senses (incubated at 37 C, cultivated rice) must not fire.
+      - '\bincubat(?:e|es|ed|ing)\s+(?:new\s+)?(?:ideas?|startups?|innovation|talent|companies)\b'
+      - '\b(?:startup|innovation|tech|business)\s+incubators?\b'
       - '\bgestat(?:e|es|ed|ing|ion)\b'
       - '\bnascent\b'
       - '\bfledglings?\b'
       - '\bembryonic\b'
-      - '\bcultivat(?:e|es|ed|ing)\b'
-      - '\bnurtur(?:e|es|ed|ing)\b'
+      - '\b(?:cultivat|nurtur)(?:e|es|ed|ing)\s+(?:a\s+|an\s+|the\s+|your\s+|their\s+|its\s+)?(?:sense|culture|relationships?|talent|environment|curiosity|community|trust|connections?|mindset|creativity|growth)\b'
       - '\bin (?:its|their|the|early|relative|comparative|this) infancy\b'
       - '\bminimum viable\b'
       - '\bseed (?:funding|rounds?|stage|capital|money|investment|financing|investors?|backers?)\b'
