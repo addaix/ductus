@@ -79,7 +79,20 @@ The most expensive surface by an order of magnitude, and the one with the least 
 - **Re-score** recomputes against the current text, so at that instant there is no anchoring problem at all; the redundant selectors are needed only at persistence and reload boundaries, where a diff-match-patch fuzzy match re-anchors and failures become an orphan list rather than a guess.
 - **Rendering: two channels.** Hue encodes score only, on a perceptually-uniform ramp with lightness re-clamped per theme; overlap is shown structurally in a separate lane. Loading both meanings into one colour is what makes overlapping highlights unreadable. The shipped HTML report already implements this and is the reference.
 
+### After Phase 5: the four open items, decided 3 Dec 2026
+
+Phase 5 shipped with four things left open. They are product and privacy decisions rather than engineering ones, and they were collected in [#19](https://github.com/addaix/ductus/issues/19) and decided there:
+
+- **Persistence and reload of the frontend's state: deferred.** Quietly keeping someone's writing in their browser is a privacy decision the tool should not make for them. The fuzzy re-anchoring and the orphan list the research describes (see the re-score note above) are needed only here, so they wait with it. The redundant selectors on every `Span` are what it would be built from.
+- **PDF upload: dropped, not planned.** Extracting text from a PDF is a different problem from describing text, and a bad extraction would make the scores about the extraction. `.txt` and `.md` upload is built; a PDF is refused with its reason shown.
+- **Compare-with-last-scored view: deferred.** Nothing is lost in the meantime: a re-score recomputes against the current text.
+- **The frontend in the wheel: left as it is.** Installing the `[http]` extra serves the API and no UI unless it is pointed at one with `DUCTUS_UI_DIR`. Committing a minified bundle into a Python package is a trade not made.
+
+Nothing on this roadmap is left open without a decision. A deferred item is revisited when someone asks for it.
+
 ### Not planned
+
+- **PDF upload.** See the decisions above.
 
 - **Watermark detection** (SynthID, Kirchenbauer). It only works when you control or trust the generator's key, which is a different deployment model from everything here. It belongs as an explicitly-labelled verification mode if at all, never on the default path.
 - **Anything that helps evade detection.** The read side describes text; the write side (`acquaint`'s `deslop`) exists to make writing *good*, not to launder it.
