@@ -427,12 +427,20 @@ def detectors_from(
     expanded: list = []
     for n in names:
         expanded.extend(DEFAULT_DETECTORS if n == "default" else (n,))
-    fns, labels = [], []
+    fns, labels, services = [], [], set()
     for n in expanded:
-        if isinstance(n, str) and n in SERVICES:
-            if n not in labels:  # naming it twice must not send the text twice
-                fns.append(outside_detector(n))
-                labels.append(n)
+        service = n if isinstance(n, str) else getattr(n, "service", n)
+        if isinstance(n, str) and n in SERVICES or hasattr(n, "disclosure"):
+            # However often a service is asked for, by name or as a detector already
+            # made, the text goes to it once.
+            if service not in services:
+                services.add(service)
+                fns.append(outside_detector(n) if isinstance(n, str) else n)
+                labels.append(
+                    service
+                    if isinstance(service, str)
+                    else getattr(n, "__name__", "custom")
+                )
         elif isinstance(n, str):
             if n not in DETECTORS:
                 raise KeyError(

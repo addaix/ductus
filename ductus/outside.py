@@ -54,6 +54,7 @@ import stat
 import sys
 import threading
 import time
+import warnings
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -95,6 +96,22 @@ class ServiceFailed(Exception):
     """
 
 
+def who_has_it(facts: Iterable[dict[str, Any]]) -> str:
+    """Who was sent the text, or may have been, as one sentence without a full stop.
+
+    >>> pangram = {"title": "Pangram", "host": "p.example", "estimated_cost_usd": 0.05}
+    >>> who_has_it([{**pangram, "text_left": "maybe"}])
+    'the text may already have been sent to Pangram at p.example (estimated cost $0.05)'
+    """
+    how = {"yes": "was already sent", "maybe": "may already have been sent"}
+    return "; ".join(
+        f"the text {how[o['text_left']]} to {o['title']} at {o['host']} "
+        f"(estimated cost ${o['estimated_cost_usd']:.2f})"
+        for o in facts
+        if o["text_left"] in how
+    )
+
+
 class SentThenFailed(RuntimeError):
     """Something failed after the text had left. The message says so, and to whom.
 
@@ -104,30 +121,38 @@ class SentThenFailed(RuntimeError):
 
     def __init__(self, facts: list[dict[str, Any]], error: Exception):
         self.outside = facts
-        to = ", ".join(
-            f"{o['title']} at {o['host']} (estimated cost ${o['estimated_cost_usd']:.2f})"
-            for o in facts
-        )
         super().__init__(
-            f"the text was already sent to {to} when this failed: "
-            f"{type(error).__name__}: {error}"
+            f"{who_has_it(facts)}, and then this failed: {type(error).__name__}: {error}"
         )
 
 
 @contextmanager
 def saying_it_was_sent(facts: Iterable[dict[str, Any]]) -> Iterator[None]:
-    """Turn an error inside the block into :class:`SentThenFailed`, if any text left.
+    """Whatever ends the block early, say so if any text had left by then.
 
-    ``facts`` are disclosures, read when the error happens, so a list may still be
-    filling up inside the block.
+    An error becomes a :class:`SentThenFailed`. An interruption (Ctrl-C, or anything else
+    that is not an ``Exception``) stays what it is, since programs act on its type, and
+    carries the facts as ``outside``: a ``KeyboardInterrupt`` gets the sentence as its
+    message, and for any other it is a warning.
+
+    ``facts`` are disclosures, read when the block ends, so they may still be changing
+    inside it.
     """
     try:
         yield
-    except Exception as e:
-        sent = [o for o in facts if o["text_left_this_machine"]]
+    except BaseException as e:
+        before = getattr(e, "outside", [])  # from a block inside this one
+        sent = [o for o in facts if o["text_left"] != "no" and o not in before] + before
         if not sent or isinstance(e, SentThenFailed):
             raise
-        raise SentThenFailed(sent, e) from e
+        if isinstance(e, Exception):
+            raise SentThenFailed(sent, e) from e
+        e.outside = sent  # type: ignore[attr-defined]
+        if isinstance(e, KeyboardInterrupt):
+            e.args = (who_has_it(sent),)
+        elif not before:
+            warnings.warn(who_has_it(sent), stacklevel=3)
+        raise
 
 
 # --------------------------------------------------------------------------- surfaces
@@ -180,10 +205,17 @@ def current_surface(default: str = "python") -> str:
     """The declared surface; else ``mcp`` inside an MCP request; else ``default``.
 
     A tool somebody wrote around :func:`ductus.gauge` declares nothing. Over MCP that is
-    noticed, and the MCP rule applies. **Over HTTP it cannot be**: no web framework says
-    that a request is being served, so such a service counts as its author's own Python,
-    and may send once the service is switched on. Its author should wrap the endpoint in
-    :func:`called_over`.
+    noticed, and the MCP rule applies. There are two cases where it **cannot be noticed**,
+    and the call counts as the author's own Python, which may send once the service is
+    switched on:
+
+    - an HTTP endpoint, because no web framework says that a request is being served;
+    - an MCP tool that calls ``ductus.gauge`` in a thread pool of its own, because a new
+      thread does not know which request it is working for.
+
+    The author should wrap what runs there in ``called_over("http")`` or
+    ``called_over("mcp")``: in the second case the function handed to the pool, not the
+    tool, since a declaration does not follow into a new thread either.
     """
     return _surface.get() or ("mcp" if _serving_mcp() else default)
 
@@ -316,12 +348,20 @@ def _refuse_if_not_the_users_own(found: os.stat_result) -> None:
 
 @dataclass(frozen=True)
 class Request:
-    """One HTTP request. ``headers`` stays out of ``repr``: the key ends up there."""
+    """One HTTP request. ``headers`` stays out of ``repr``: the key ends up there.
+
+    ``note_left`` is for the transport to say whether the body has gone out: ``no``,
+    ``maybe`` (just before writing it) or ``yes`` (once written). One that never calls it
+    is taken to have sent the text if it returns, and maybe if it does not.
+    """
 
     method: str
     url: str
     body: Mapping[str, Any] | None = None
     headers: Mapping[str, str] = field(default_factory=dict, repr=False)
+    note_left: Callable[[str], None] = field(
+        default=lambda left: None, repr=False, compare=False
+    )
 
 
 @dataclass(frozen=True)
@@ -589,89 +629,20 @@ def preview(service: str | Service, text: str, *, surface: str | None = None) ->
 
 # ----------------------------------------------------------------------- the transport
 
-#: No answer worth reading is larger than this.
-_MAX_ANSWER_BYTES = 20_000_000
-
-_STATUS = {
-    401: "it refused the API key (HTTP 401)",
-    402: "the account has no credit left (HTTP 402)",
-    403: "it refused the API key or the model (HTTP 403)",
-    429: "too many requests, or the plan's limit is reached (HTTP 429)",
-}
-
 
 def http_transport(request: Request, timeout: float) -> Any:
     """Make one HTTPS request with the standard library and return the parsed JSON.
 
-    The default for ``transport=``. Redirects are not followed, because the key and the
-    text would go along to whatever host the redirect names.
-
-    ``timeout`` bounds the whole exchange, looking up the name included. A socket's own
-    timeout cannot do that, since it starts again with every byte that arrives, so the
-    exchange runs in a thread that is abandoned when the time is up.
+    The default for ``transport=``. ``timeout`` bounds the whole exchange, looking up the
+    name included, and nothing is sent once it has passed. See :mod:`ductus.wire`.
     """
-    outcome: list[tuple[Any, Exception | None]] = []
+    from ductus.wire import exchange  # an HTTP client, so only when one is needed
 
-    def exchange() -> None:
-        try:
-            outcome.append((_exchange(request, timeout), None))
-        except Exception as e:  # noqa: BLE001 -- raised again below, in the caller
-            outcome.append((None, e))
-
-    thread = threading.Thread(target=exchange, name="ductus-outside", daemon=True)
-    thread.start()
-    thread.join(timeout)
-    if not outcome:
-        raise ServiceFailed(_too_slow(timeout))
-    answer, error = outcome[0]
-    if error is not None:
-        raise error
-    return answer
+    return exchange(request, timeout)
 
 
 def _too_slow(timeout: float) -> str:
     return f"no answer within {timeout:.0f} seconds"
-
-
-def _exchange(request: Request, timeout: float) -> Any:
-    """The request itself. ``timeout`` here is per read; the caller holds the deadline."""
-    import json
-    import urllib.error
-    import urllib.request
-
-    class NoRedirect(urllib.request.HTTPRedirectHandler):
-        def redirect_request(self, *args: Any, **kwargs: Any) -> None:
-            return None
-
-    if not request.url.startswith("https://"):
-        raise ServiceFailed("its address is not https")
-    deadline = time.monotonic() + timeout
-    outgoing = urllib.request.Request(
-        request.url,
-        method=request.method,
-        data=None if request.body is None else json.dumps(request.body).encode(),
-        headers={"content-type": "application/json", **request.headers},
-    )
-    chunks, size = [], 0
-    try:
-        opener = urllib.request.build_opener(NoRedirect)
-        with opener.open(outgoing, timeout=timeout) as response:
-            while chunk := response.read(65_536):
-                chunks.append(chunk)
-                size += len(chunk)
-                if size > _MAX_ANSWER_BYTES:
-                    raise ServiceFailed("its answer was too large")
-                if time.monotonic() > deadline:
-                    raise TimeoutError
-    except urllib.error.HTTPError as e:
-        raise ServiceFailed(_STATUS.get(e.code, f"it answered HTTP {e.code}")) from None
-    except TimeoutError:
-        raise ServiceFailed(_too_slow(timeout)) from None
-    except OSError as e:
-        if isinstance(getattr(e, "reason", None), TimeoutError):  # how urllib wraps it
-            raise ServiceFailed(_too_slow(timeout)) from None
-        raise ServiceFailed("it could not be reached") from None
-    return json.loads(b"".join(chunks))
 
 
 def _ask(
@@ -683,8 +654,12 @@ def _ask(
     transport: Callable[[Request, float], Any],
     clock: Callable[[], float],
     sleep: Callable[[float], None],
+    note_left: Callable[[str], None],
 ) -> tuple[dict[str, Any], list[tuple[int, int, Passage]]]:
     """One question: what to disclose of the answer, and its passages placed in ``text``.
+
+    ``note_left`` is told whether the text has left, as :class:`Request` describes. Only
+    the first request carries it.
 
     Everything that reads the answer happens in here, so that whatever is wrong with it
     comes out as a :class:`ServiceFailed`.
@@ -702,7 +677,11 @@ def _ask(
         sleep(max(0.0, min(seconds, deadline - clock())))
 
     try:
-        answer = service.read(call(service.request(text)), call, wait)
+        asking = replace(service.request(text), note_left=note_left)
+        note_left("maybe")  # unless the transport knows better
+        first = call(asking)
+        note_left("yes")
+        answer = service.read(first, call, wait)
         found = [(_place(text, p), p) for p in answer.passages]
         placed = [(at[0], at[1], p) for at, p in found if at]
         said: dict[str, int] = {}
@@ -853,71 +832,93 @@ def outside_detector(
 
     Raises :class:`OutsideRefused`, saying what to do, unless :func:`missing_for` finds
     nothing missing. There is no argument that grants permission: only the user's file
-    does.
+    does, and it is read again just before each text is sent, so switching the service
+    off also stops a detector that already exists.
 
     Each text is sent once, however many spans are asked about and in whatever order. A
-    service that fails
-    yields no signals and never raises, so the rest of the reading stands;
-    ``detector.disclosure(text)`` says what was sent and what came of it, and
-    :func:`ductus.gauge` puts that in ``report.meta["outside"]``.
+    service that fails yields no signals and never raises, so the rest of the reading
+    stands. ``detector.disclosure(text)`` says what was sent and what came of it, and
+    :func:`ductus.gauge` puts that in ``report.meta["outside"]``; its ``text_left`` is
+    ``yes``, ``no``, or ``maybe`` when the connection broke while the text was going out.
 
     ``transport(request, timeout)`` returns the parsed JSON (default
     :func:`http_transport`).
     """
     service = _service(service)
-    missing = missing_for(service, surface=current_surface())
-    if missing:
-        raise OutsideRefused(
-            f"nothing was sent to {service.title}: " + "; and ".join(missing) + "."
-        )
-    settings = _settings_for(service.name)
-    key = _key(service, settings) or ""
-    max_chars, timeout = _limits(service, settings)
+    made_for = current_surface()
     lock = threading.Lock()
     asked: dict[bytes, tuple[dict[str, Any], list[tuple[int, int, Passage]]]] = {}
 
-    def ask(text: str) -> tuple[dict[str, Any], list[tuple[int, int, Passage]]]:
+    def refuse_unless_allowed() -> _Settings:
+        for surface in dict.fromkeys((made_for, current_surface())):
+            if missing := missing_for(service, surface=surface):
+                raise OutsideRefused(
+                    f"nothing was sent to {service.title}: "
+                    + "; and ".join(missing)
+                    + "."
+                )
+        return _settings_for(service.name)
+
+    def ask(text: str, key_of: bytes) -> None:
+        settings = refuse_unless_allowed()
+        max_chars, timeout = _limits(service, settings)
         why = _unsendable(service, text, max_chars)
         facts: dict[str, Any] = {
             "service": service.name,
             "title": service.title,
             "host": service.host,
             "status": "not-sent",
-            "why": why,
-            # An attempt that fails still counts as sent: how far the request got
-            # cannot be known from this side.
-            "text_left_this_machine": not why,
+            "why": why or "it was interrupted before it answered",
+            "text_left": "no",
             "n_chars": len(text),
             "n_words": _words(text),
-            "estimated_cost_usd": 0.0 if why else service.cost_usd(text),
+            "estimated_cost_usd": 0.0,
             "keeps": service.keeps,
             "version": "",
             "said": {},
             "left_out": 0,
             "in_document_verdict": False,
         }
-        if why:
-            return facts, []
-        try:
-            learned, placed = _ask(
-                service,
-                text,
-                key=key,
-                timeout=timeout,
-                transport=transport or http_transport,
-                clock=clock,
-                sleep=sleep,
+        cost = service.cost_usd(text)
+
+        def note_left(left: str) -> None:
+            facts.update(
+                text_left=left,
+                status="not-sent" if left == "no" else "failed",
+                estimated_cost_usd=0.0 if left == "no" else cost,
             )
-        except ServiceFailed as e:
-            return {**facts, "status": "failed", "why": str(e)}, []
-        return {**facts, **learned}, placed
+
+        # Kept before anything is sent and changed as it goes, so that an interruption
+        # finds the truth here, and asking again does not send the text again.
+        asked[key_of] = (facts, [])
+        if why:
+            return
+        with saying_it_was_sent([facts]):
+            try:
+                learned, placed = _ask(
+                    service,
+                    text,
+                    key=_key(service, settings) or "",
+                    timeout=timeout,
+                    transport=transport or http_transport,
+                    clock=clock,
+                    sleep=sleep,
+                    note_left=note_left,
+                )
+            except ServiceFailed as e:
+                facts["why"] = str(e)
+            else:
+                facts.update(learned, why="")
+                asked[key_of] = (facts, placed)
 
     def ask_once(text: str) -> tuple[dict[str, Any], list[tuple[int, int, Passage]]]:
         key_of = hashlib.sha256(text.encode("utf-8", "surrogatepass")).digest()
         with lock:
             if key_of not in asked:
-                asked[key_of] = ask(text)
+                ask(text, key_of)
             return asked[key_of]
+
+    refuse_unless_allowed()
 
     def detector(text: str, span: Span) -> Iterator[Signal]:
         facts, placed = ask_once(text)
@@ -929,5 +930,6 @@ def outside_detector(
 
     detector.__name__ = service.name
     detector.__doc__ = f"Labels from {service.title}, an outside service."
+    detector.service = service.name  # type: ignore[attr-defined]
     detector.disclosure = lambda text: ask_once(text)[0]  # type: ignore[attr-defined]
     return detector

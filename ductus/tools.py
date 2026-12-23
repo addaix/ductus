@@ -41,6 +41,7 @@ from ductus.outside import (
     calling_from,
     current_surface,
     saying_it_was_sent,
+    who_has_it,
 )
 from ductus.outside import preview as _preview
 from ductus.render import to_html, to_json, to_markdown
@@ -389,10 +390,9 @@ def _rendered(
             f"wrote {out} ({len(rendered)} bytes) -- {report.document.label}, "
             f"lean {report.document.lean:+.2f}, {len(report.signals)} signal(s)"
             + "".join(
-                f"; the text was sent to {o['title']} ({o['status']}), which is not part "
-                "of that label"
+                f"; {who_has_it([o])} ({o['status']}), which is not part of that label"
                 for o in report.meta.get("outside", ())
-                if o["text_left_this_machine"]
+                if o["text_left"] != "no"
             )
         )
     return rendered

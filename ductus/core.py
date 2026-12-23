@@ -49,7 +49,7 @@ from dataclasses import replace
 
 from ductus.base import Report, Segment, Signal, Span
 from ductus.detect import detectors_from
-from ductus.outside import saying_it_was_sent
+from ductus.outside import saying_it_was_sent, who_has_it
 from ductus.score import density_aggregate as default_aggregate
 from ductus.score import roll_up
 from ductus.segment import spans_of
@@ -72,6 +72,10 @@ def iter_segments(
 ) -> Iterator[Segment]:
     """Yield one scored segment at a time.
 
+    With an outside service among the ``detectors``, everything is read first and the
+    segments follow. There is no report here to say that the text was sent, so a warning
+    says it, whether or not the service answered.
+
     >>> segs = list(iter_segments("Let's delve in.\\n\\nSent it Friday."))
     >>> len(segs), segs[0].label
     (2, 'leans-machine')
@@ -91,12 +95,18 @@ def iter_segments(
     segments, disclosed = _with_outside(
         text, tuple(segments), detectors=elsewhere, aggregate=aggregate
     )
+    # The text is named by its hash because Python shows a repeated warning only once,
+    # and each text sent has to be told.
+    sha256 = hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()
     for facts in disclosed:
-        if facts["status"] != "answered":
-            warnings.warn(
-                f"nothing from {facts['title']} is in these segments: {facts['why']}",
-                stacklevel=2,
-            )
+        came_of_it = (
+            f"its labels are in these segments of text {sha256[:8]}"
+            if facts["status"] == "answered"
+            else f"nothing from {facts['title']} is in these segments of text "
+            f"{sha256[:8]}: {facts['why']}"
+        )
+        sent = who_has_it([facts]) or f"the text was not sent to {facts['title']}"
+        warnings.warn(f"{sent}; {came_of_it}", stacklevel=2)
     yield from segments
 
 
@@ -136,6 +146,21 @@ def _local_segments(
         )
 
 
+_WEIGHS_NOTHING = (
+    ". It has no weight here, because this segment is the whole text and an outside "
+    "service does not count in a verdict on the whole"
+)
+
+
+def _is_all_of(text: str, span: Span) -> bool:
+    """Whether ``span`` leaves out nothing of ``text`` but white space.
+
+    >>> _is_all_of(" All of it. ", Span.of(" All of it. ", 1, 11))
+    True
+    """
+    return not (text[: span.start].strip() or text[span.end :].strip())
+
+
 def _with_outside(
     text: str,
     segments: tuple[Segment, ...],
@@ -147,12 +172,21 @@ def _with_outside(
 
     It takes finished segments on purpose: whatever can fail on this machine has then had
     its chance to, before anything is sent. An error after that says what was sent.
+
+    In a segment that is the whole text, a service's signal shows and does not weigh. That
+    segment is the document under another name (a one-paragraph text, or
+    ``segmenter="document"``), and the document verdict takes nothing from a service.
     """
 
     def rescored(segment: Segment) -> Segment:
         more = [s for fn in detectors for s in fn(text, segment.span)]
         if not more:
             return segment
+        if _is_all_of(text, segment.span):
+            more = [replace(s, weight=0.0, note=s.note + _WEIGHS_NOTHING) for s in more]
+            return replace(
+                segment, signals=_in_order((*segment.signals, *more), segment.span)
+            )
         signals = _in_order((*segment.signals, *more), segment.span)
         lean, strength, label = aggregate(signals, n_chars=segment.span.length)
         return replace(

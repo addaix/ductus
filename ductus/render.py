@@ -143,24 +143,32 @@ def _outside_facts(meta: dict[str, Any]) -> list[str]:
     """What left the machine, one paragraph per outside service, or an empty list.
 
     Shared by the markdown and HTML renderers, like :func:`_readers_facts`, and said
-    whether or not the service answered: the text left either way.
+    whether or not the service answered: the text may have left either way.
     """
     out = []
     for o in meta.get("outside", ()):
         who = f"{o['title']} {o['version']}".strip()
         size = f"{o['n_words']:,} words, {o['n_chars']:,} characters"
-        parts = (
-            [
+        cost = f"${o['estimated_cost_usd']:.2f}"
+        if o["text_left"] == "yes":
+            parts = [
                 (
                     f"**The text left this machine.** All of it ({size}) was sent to {who} "
-                    f"at {o['host']}, at an estimated cost of "
-                    f"${o['estimated_cost_usd']:.2f}."
+                    f"at {o['host']}, at an estimated cost of {cost}."
                 ),
                 f"{o['keeps']}.",
             ]
-            if o["text_left_this_machine"]
-            else [f"**Nothing was sent to {who}:** {o['why']}."]
-        )
+        elif o["text_left"] == "maybe":
+            parts = [
+                (
+                    f"**The text may have left this machine.** The connection to {who} at "
+                    f"{o['host']} broke off while it ({size}) was being sent, so ductus "
+                    f"cannot tell. If it arrived, the estimated cost is {cost}."
+                ),
+                f"{o['keeps']}.",
+            ]
+        else:
+            parts = [f"**Nothing was sent to {who}:** {o['why']}."]
         if o["status"] == "failed":
             parts.append(
                 f"**It gave no usable answer:** {o['why']}. Everything below comes from "
@@ -177,7 +185,8 @@ def _outside_facts(meta: dict[str, Any]) -> list[str]:
             parts.append(
                 "Those labels are its opinion, given without reasons, and the error "
                 "rates measured for ductus do not cover them. They weigh in the segments "
-                "they are about and never in the document verdict."
+                "they are about, and never in the document verdict or in a segment that "
+                "is the whole text."
             )
         out.append(" ".join(parts))
     return out

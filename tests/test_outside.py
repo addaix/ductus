@@ -9,10 +9,12 @@ because a rule that holds only in the function that states it protects nobody.
 
 import asyncio
 import contextlib
-import email.message
-import io
 import json
 import os
+import re
+import signal
+import socket
+import ssl
 import subprocess
 import sys
 import threading
@@ -543,7 +545,8 @@ def test_the_summary_line_of_a_written_report_says_so_too(allowed, tmp_path):
         line = ductus.tools.gauge(
             TEXT, detectors="tells,pangram", out=str(tmp_path / "r.md")
         )
-    assert "the text was sent to Pangram (answered), which is not part of that" in line
+    assert "the text was already sent to Pangram at " in line
+    assert "(answered), which is not part of that" in line
 
 
 def test_a_multi_reader_report_keeps_the_disclosure(allowed):
@@ -597,7 +600,7 @@ def test_a_failed_service_leaves_the_local_reading_intact(outcome, why, allowed,
     assert report.document == alone.document
     [facts] = report.meta["outside"]
     assert facts["status"] == "failed"
-    assert facts["text_left_this_machine"] is True
+    assert facts["text_left"] == "yes"
     assert why in facts["why"]
     assert "secret detail" not in facts["why"]
 
@@ -654,16 +657,26 @@ def test_a_text_of_the_wrong_size_is_not_sent(
     config({"outside": {"pangram": {"enabled": True, "max_chars": limit}}})
     report = ductus.gauge(text, detectors=["default", "pangram"])
     [facts] = report.meta["outside"]
-    assert (facts["status"], facts["text_left_this_machine"]) == ("not-sent", False)
+    assert (facts["status"], facts["text_left"]) == ("not-sent", "no")
     assert why in facts["why"]
     assert service.requests == []
     assert "Nothing was sent to Pangram" in ductus.to_markdown(report, text=text)
     assert any(why in m for m in preview("pangram", text)["missing"])
 
 
-def test_segments_without_a_report_warn_about_a_failure(allowed, service):
-    service.results = [ServiceFailed("it answered HTTP 500")]
-    with pytest.warns(UserWarning, match="nothing from Pangram.*HTTP 500"):
+@pytest.mark.parametrize(
+    "result, came_of_it",
+    [
+        (HUMAN_THEN_MACHINE, "its labels are in these segments"),
+        (ServiceFailed("it answered HTTP 500"), "nothing from Pangram.*HTTP 500"),
+    ],
+)
+def test_segments_without_a_report_say_the_text_was_sent(
+    result, came_of_it, allowed, service
+):
+    service.results = [result]
+    said = f"already sent to Pangram at .*0.05.*{came_of_it}"
+    with pytest.warns(UserWarning, match=said):
         list(ductus.iter_segments(TEXT, detectors=["pangram"]))
 
 
@@ -985,116 +998,391 @@ def test_one_detector_keeps_its_answers_to_several_texts_apart(allowed, service)
 # ------------------------------------------------------------------------- the transport
 
 
+class PlainSocket(socket.socket):
+    """Stands in for the TLS socket, so that no test needs a certificate."""
+
+    handshake = staticmethod(lambda: None)
+
+    def do_handshake(self):
+        self.handshake()
+
+
+class NoTLS:
+    def set_alpn_protocols(self, protocols):
+        pass
+
+    def wrap_socket(self, sock, **kwargs):
+        timeout = sock.gettimeout()
+        plain = PlainSocket(sock.family, sock.type, sock.proto, fileno=sock.detach())
+        plain.settimeout(timeout)
+        return plain
+
+
+def answer(status=200, body=b"{}", headers=()):
+    head = [f"HTTP/1.1 {status} invented", f"Content-Length: {len(body)}", *headers]
+    return "\r\n".join(head).encode() + b"\r\n\r\n" + body
+
+
 @pytest.fixture
 def https(monkeypatch):
-    """Answer urllib's HTTPS requests from a function, one layer above the socket."""
-    import urllib.request
-    import urllib.response
+    """A real server on this machine, which every name resolves to.
 
-    seen = []
+    ``https(reply)`` starts it: ``reply(connection)`` is called when a request has
+    arrived. What arrives, on any connection, is collected in the returned list.
+    """
+    listener = socket.create_server(("127.0.0.1", 0))
+    address = listener.getsockname()
+    monkeypatch.setenv("no_proxy", "*")
+    monkeypatch.setattr(ssl, "create_default_context", NoTLS)
+    here = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", address)]
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: here)
 
-    def install(status=200, body=b"{}", headers=(), error=None):
-        def https_open(self, request):
-            seen.append(request)
-            if error:
-                raise error
-            message = email.message.Message()
-            for k, v in headers:
-                message[k] = v
-            response = urllib.response.addinfourl(
-                io.BytesIO(body), message, request.full_url, status
-            )
-            response.msg = "invented"
-            return response
+    def install(reply=lambda connection: connection.sendall(answer())):
+        arrived = []
 
-        monkeypatch.setattr(urllib.request.HTTPSHandler, "https_open", https_open)
-        return seen
+        def serve_one(connection):
+            with connection, contextlib.suppress(OSError):
+                request = b""
+                while chunk := connection.recv(65_536):
+                    arrived.append(chunk)
+                    request += chunk
+                    head, _, body = request.partition(b"\r\n\r\n")
+                    length = re.search(rb"content-length: (\d+)", head.lower())
+                    if length and len(body) >= int(length[1]):
+                        reply(connection)
+                        return
 
-    return install
+        def serve():
+            with contextlib.suppress(OSError):  # the listener is closed at the end
+                while True:
+                    connection, _ = listener.accept()
+                    threading.Thread(
+                        target=serve_one, args=(connection,), daemon=True
+                    ).start()
+
+        threading.Thread(target=serve, daemon=True).start()
+        return arrived
+
+    yield install
+    listener.close()
 
 
 ASK = Request("POST", "https://service.invalid/x", {"text": "é"}, {"x-api-key": KEY})
 
 
-def test_the_transport_posts_json(https):
-    seen = https(body=b'{"task_id": "t"}')
-    assert REAL_TRANSPORT(ASK, 5) == {"task_id": "t"}
-    assert json.loads(seen[0].data) == {"text": "é"}
-    assert seen[0].get_header("X-api-key") == KEY
+@pytest.fixture
+def ask():
+    """``ASK``, with what the transport says about the text having left in ``.left``."""
+    left = []
+    request = replace(ASK, note_left=left.append)
+    object.__setattr__(request, "left", left)
+    return request
+
+
+def test_the_transport_posts_json(https, ask):
+    arrived = https(lambda c: c.sendall(answer(body=b'{"task_id": "t"}')))
+    assert REAL_TRANSPORT(ask, 5) == {"task_id": "t"}
+    head, _, body = b"".join(arrived).partition(b"\r\n\r\n")
+    assert json.loads(body) == {"text": "é"}
+    assert f"x-api-key: {KEY}".encode() in head.lower()
+    assert ask.left == ["no", "maybe", "yes"]
 
 
 @pytest.mark.parametrize("status", [301, 302, 303, 307, 308])
 def test_a_redirect_is_not_followed(status, https):
     """The key and the text would follow it to another host."""
-    seen = https(status=status, headers=[("Location", "https://elsewhere.invalid/")])
+    to = ["Location: https://elsewhere.invalid/"]
+    arrived = https(lambda c: c.sendall(answer(status, headers=to)))
     with pytest.raises(ServiceFailed, match=str(status)):
         REAL_TRANSPORT(ASK, 5)
-    assert len(seen) == 1
+    assert b"".join(arrived).count(b"HTTP/1.1") == 1
 
 
-@pytest.mark.parametrize("where", ["name lookup", "headers", "body"])
-def test_the_time_limit_covers_the_whole_exchange(where, https, monkeypatch):
-    """A socket's own timeout starts again with every byte, and skips the name lookup."""
-    import socket
-    import urllib.request
+LIMIT, STALL = 0.2, 0.6
 
-    released = threading.Event()
 
-    def stall(*args, **kwargs):
-        released.wait(5)
-        raise OSError
+def slowly(function):
+    def slow(*args, **kwargs):
+        time.sleep(STALL)
+        return function(*args, **kwargs)
 
-    class Drip(io.BytesIO):
-        def read(self, *args):
-            released.wait(5)
-            return b""
+    return slow
 
-    https()
+
+@pytest.mark.parametrize("where", ["name lookup", "connection", "handshake"])
+def test_nothing_is_sent_once_the_time_is_up(where, https, ask, monkeypatch):
+    """Giving up on a thread does not stop it, so it must find the line cut."""
+    arrived = https()
     if where == "name lookup":
-        monkeypatch.undo()  # the real https_open, which looks the name up first
-        monkeypatch.setattr(socket, "getaddrinfo", stall)
-    elif where == "headers":
-        monkeypatch.setattr(urllib.request.HTTPSHandler, "https_open", stall)
+        monkeypatch.setattr(socket, "getaddrinfo", slowly(socket.getaddrinfo))
+    elif where == "connection":
+        monkeypatch.setattr(socket, "create_connection", slowly(socket.create_connection))
     else:
-        monkeypatch.setattr(io, "BytesIO", Drip)
+        monkeypatch.setattr(PlainSocket, "handshake", staticmethod(slowly(lambda: None)))
     started = time.monotonic()
-    try:
-        with pytest.raises(ServiceFailed, match="no answer within"):
-            REAL_TRANSPORT(ASK, 0.2)
-        assert time.monotonic() - started < 2
-    finally:
-        released.set()
+    with pytest.raises(ServiceFailed, match="no connection within"):
+        REAL_TRANSPORT(ask, LIMIT)
+    assert time.monotonic() - started < STALL
+    time.sleep(2 * STALL)  # long enough for the worker to have gone on, if it could
+    assert arrived == []
+    assert ask.left == ["no"]
 
 
-def test_plain_http_is_refused():
+def test_a_write_that_was_about_to_start_is_stopped_too(https, ask, monkeypatch):
+    """The time runs out between the last look at the clock and the first byte."""
+    from ductus import wire
+
+    @contextlib.contextmanager
+    def dawdling(line, writing=wire.Line.writing):
+        with writing(line):
+            time.sleep(STALL)
+            yield
+
+    arrived = https()
+    monkeypatch.setattr(wire.Line, "writing", dawdling)
+    with pytest.raises(ServiceFailed):
+        REAL_TRANSPORT(ask, LIMIT)
+    time.sleep(2 * STALL)
+    assert arrived == []
+    assert ask.left == ["no", "maybe"]
+
+
+@pytest.mark.parametrize("where", ["headers", "body"])
+def test_the_time_limit_covers_the_whole_exchange(where, https, ask):
+    """A socket's own timeout starts again with every byte that arrives."""
+
+    def drip(connection):
+        connection.sendall(b"HTTP/1.1 200 OK\r\n")
+        if where == "body":
+            connection.sendall(b"Content-Length: 1000\r\n\r\n")
+        for _ in range(40):
+            connection.sendall(b"x: y\r\n" if where == "headers" else b" ")
+            time.sleep(LIMIT / 4)
+
+    https(drip)
+    started = time.monotonic()
+    with pytest.raises(ServiceFailed, match="no answer within"):
+        REAL_TRANSPORT(ask, LIMIT)
+    assert time.monotonic() - started < 5 * LIMIT
+    assert ask.left[-1] == "yes"
+
+
+def test_plain_http_is_refused(ask):
     with pytest.raises(ServiceFailed, match="not https"):
-        REAL_TRANSPORT(replace(ASK, url="http://service.invalid/x"), 5)
+        REAL_TRANSPORT(replace(ask, url="http://service.invalid/x"), 5)
+    assert ask.left == ["no"]
 
 
 @pytest.mark.parametrize(
-    "how, why",
+    "reply, why",
     [
-        ({"status": 401, "body": KEY.encode()}, "refused the API key"),
-        ({"status": 429}, "too many requests"),
-        ({"status": 500}, "HTTP 500"),
-        ({"error": TimeoutError(KEY)}, "no answer within 5 seconds"),
-        ({"error": ConnectionRefusedError(KEY)}, "could not be reached"),
+        (answer(401, KEY.encode()), "refused the API key"),
+        (answer(429), "too many requests"),
+        (answer(500), "HTTP 500"),
+        (b"", "could not be reached"),
     ],
-    ids=["401", "429", "500", "timeout", "unreachable"],
+    ids=["401", "429", "500", "hangs up"],
 )
-def test_transport_failures_are_short_and_carry_nothing(how, why, https):
-    https(**how)
+def test_transport_failures_are_short_and_carry_nothing(reply, why, https, ask):
+    https(lambda c: c.sendall(reply))
     with pytest.raises(ServiceFailed, match=why) as e:
-        REAL_TRANSPORT(ASK, 5)
+        REAL_TRANSPORT(ask, 5)
     assert KEY not in str(e.value)
-    assert e.value.__suppress_context__
+    assert e.value.__context__ is None
+    assert ask.left[-1] == "yes"
+
+
+def test_a_service_that_cannot_be_reached_was_sent_nothing(https, ask, monkeypatch):
+    def refuse(*args, **kwargs):
+        raise ConnectionRefusedError(KEY)
+
+    https()
+    monkeypatch.setattr(socket, "create_connection", refuse)
+    with pytest.raises(ServiceFailed, match="could not be reached") as e:
+        REAL_TRANSPORT(ask, 5)
+    assert KEY not in str(e.value)
+    assert ask.left == ["no"]
 
 
 def test_an_enormous_answer_is_abandoned(https, monkeypatch):
-    monkeypatch.setattr(outside, "_MAX_ANSWER_BYTES", 1000)
-    https(body=b"x" * 5000)
+    from ductus import wire
+
+    monkeypatch.setattr(wire, "MAX_ANSWER_BYTES", 1000)
+    https(lambda c: c.sendall(answer(body=b"x" * 5000)))
     with pytest.raises(ServiceFailed, match="too large"):
         REAL_TRANSPORT(ASK, 5)
+
+
+# ------------------------------------------------------- did the text leave? say what is so
+
+
+def failing_transport(*notes, error=None):
+    """A transport that says ``notes`` about the text, then fails."""
+
+    def transport(request, timeout):
+        for note in notes:
+            request.note_left(note)
+        raise error or ServiceFailed("the line went dead")
+
+    return transport
+
+
+LEFT = [
+    (("no",), "no", "Nothing was sent to Pangram", 0.0),
+    (("no", "maybe"), "maybe", "The text may have left this machine.", 0.05),
+    (("no", "maybe", "yes"), "yes", "The text left this machine.", 0.05),
+    ((), "maybe", "The text may have left this machine.", 0.05),
+]
+
+
+@pytest.mark.parametrize("notes, left, words, cost", LEFT)
+def test_the_report_says_whether_the_text_left(
+    notes, left, words, cost, allowed, monkeypatch, tmp_path
+):
+    monkeypatch.setattr(outside, "http_transport", failing_transport(*notes))
+    report = ductus.gauge(TEXT, detectors=["default", "pangram"])
+    [facts] = report.meta["outside"]
+    assert facts["text_left"] == left
+    assert facts["status"] == ("not-sent" if left == "no" else "failed")
+    assert facts["estimated_cost_usd"] == pytest.approx(cost)
+    for render in (ductus.to_markdown, ductus.to_html):
+        shown = render(report, text=TEXT)
+        assert words in shown
+        assert "the line went dead" in shown
+    assert report.segments == ductus.gauge(TEXT).segments
+    with outside.calling_from("cli"):
+        line = ductus.tools.gauge(TEXT, detectors="pangram", out=str(tmp_path / "r.md"))
+    assert ("been sent to Pangram" in line) == (left == "maybe")
+    assert ("already sent to Pangram" in line) == (left == "yes")
+
+
+@pytest.mark.parametrize("notes, left", [(n, x) for n, x, *_ in LEFT])
+def test_an_interruption_says_so_too(notes, left, allowed, monkeypatch, capsys):
+    """Ctrl-C ends the program before there is a report to say it in."""
+    interrupted = failing_transport(*notes, error=KeyboardInterrupt())
+    monkeypatch.setattr(outside, "http_transport", interrupted)
+    with pytest.raises(KeyboardInterrupt) as e:
+        ductus.gauge(TEXT, detectors=["pangram"])
+    with pytest.raises((SystemExit, KeyboardInterrupt)) as ended:
+        via_cli(["pangram"])
+    said = capsys.readouterr().err
+    if left == "no":
+        assert ended.type is KeyboardInterrupt
+        assert "sent" not in str(e.value) + said
+        return
+    how = {"yes": "was already sent", "maybe": "may already have been sent"}[left]
+    for message in (str(e.value), said):
+        assert f"the text {how} to Pangram at text.external-api.pangram.com" in message
+        assert "$0.05" in message
+    assert ended.value.code == 130
+    assert [o["text_left"] for o in e.value.outside] == [left]
+
+
+def test_any_other_way_out_says_so_as_well(allowed, monkeypatch):
+    stopped = failing_transport("no", "maybe", "yes", error=SystemExit(3))
+    monkeypatch.setattr(outside, "http_transport", stopped)
+    said = pytest.warns(UserWarning, match="already sent to Pangram")
+    with said, pytest.raises(SystemExit) as e:
+        ductus.gauge(TEXT, detectors=["pangram"])
+    assert e.value.code == 3
+
+
+@pytest.mark.skipif(not hasattr(signal, "pthread_kill"), reason="no such signal here")
+def test_a_real_ctrl_c_while_waiting_for_the_answer(allowed, https, monkeypatch, capsys):
+    main_thread = threading.main_thread().ident
+
+    def interrupt(connection):
+        signal.pthread_kill(main_thread, signal.SIGINT)
+        time.sleep(STALL)
+
+    arrived = https(interrupt)
+    monkeypatch.setattr(outside, "http_transport", REAL_TRANSPORT)
+    with pytest.raises(SystemExit) as ended:
+        via_cli(["pangram"])
+    assert ended.value.code == 130
+    assert b"The ferry to the island" in b"".join(arrived)
+    assert "the text was already sent to Pangram" in capsys.readouterr().err
+
+
+# --------------------------------------------------------- permission, at the time of use
+
+
+def test_switching_off_stops_a_detector_that_already_exists(allowed, config, service):
+    detector = outside_detector("pangram")
+    config({"outside": {"pangram": {"enabled": False}}})
+    with pytest.raises(OutsideRefused, match="not switched on"):
+        ductus.gauge(TEXT, detectors=[detector])
+    assert service.requests == []
+
+
+def test_a_detector_made_at_home_is_refused_over_mcp(allowed, config, service):
+    detector = outside_detector("pangram")
+    with outside.calling_from("mcp"), pytest.raises(OutsideRefused):
+        ductus.gauge(TEXT, detectors=[detector])
+    assert service.requests == []
+    config({"outside": {"pangram": {"enabled": True, "allow_from": ["mcp"]}}})
+    with outside.calling_from("mcp"):
+        ductus.gauge(TEXT, detectors=[detector])
+    assert service.texts == [TEXT]
+
+
+def test_called_over_works_inside_a_thread_pool(allowed, service):
+    """What the README tells the author of a tool with its own pool to do."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    @outside.called_over("mcp")
+    def read():
+        return ductus.gauge(TEXT, detectors=["pangram"])
+
+    with ThreadPoolExecutor() as pool, pytest.raises(OutsideRefused):
+        pool.submit(read).result()
+    assert service.requests == []
+
+
+def test_a_service_named_and_passed_is_asked_once(allowed, service):
+    twice = [outside_detector("pangram"), outside_detector("pangram")]
+    for names in (["pangram", twice[0]], [twice[1], "pangram"], twice):
+        service.requests.clear()
+        report = ductus.gauge(TEXT, detectors=names)
+        assert len(service.texts) <= 1
+        assert len(report.meta["outside"]) == 1
+        assert len(report.signals) == 2
+
+
+def test_detectors_that_name_no_service_are_all_kept(allowed):
+    def first(text, span):
+        yield from ()
+
+    def second(text, span):
+        yield from ()
+
+    first.disclosure = second.disclosure = lambda text: {}
+    fns, labels = ductus.detect.detectors_from([first, second, first])
+    assert fns == [first, second]
+    assert labels == ("first", "second")
+
+
+# ----------------------------------------------------------- segments that are everything
+
+
+@pytest.mark.parametrize(
+    "text, segmenter", [(TEXT, "document"), (f"\n{FIRST} {SECOND}\n", "paragraph")]
+)
+def test_a_segment_that_is_the_whole_text_is_like_the_document(
+    text, segmenter, allowed, service
+):
+    service.results = [success(window(text.strip(), text=text))]
+    [alone] = ductus.gauge(text, segmenter=segmenter).segments
+    report = ductus.gauge(text, segmenter=segmenter, detectors=["default", "pangram"])
+    [segment] = report.segments
+    assert (segment.lean, segment.strength, segment.label) == (
+        alone.lean,
+        alone.strength,
+        alone.label,
+    )
+    [signal] = [s for s in segment.signals if s.detector == "pangram"]
+    assert signal.weight == 0
+    assert "no weight here" in signal.note
 
 
 # --------------------------------------------------------- a second service is this small

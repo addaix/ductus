@@ -8,10 +8,15 @@ ductus would-send draft.md pangram         # what an outside service would get; 
 ductus install-skills --write              # link the skills into ~/.claude
 """
 
+import sys
+
 import cw
 
 from ductus.outside import OutsideRefused, SentThenFailed, calling_from
 from ductus.tools import _dispatch_funcs
+
+#: The status a shell reports for a command ended by Ctrl-C (128 + SIGINT).
+INTERRUPTED = 130
 
 
 def main() -> int:
@@ -22,6 +27,11 @@ def main() -> int:
             # Two errors whose whole point is telling the user something: what to do
             # next, and that the text has already gone.
             raise SystemExit(f"ductus: {e}") from None
+        except KeyboardInterrupt as e:
+            if not getattr(e, "outside", None):
+                raise
+            print(f"\nductus: interrupted; {e}", file=sys.stderr)
+            raise SystemExit(INTERRUPTED) from None
 
 
 if __name__ == "__main__":
