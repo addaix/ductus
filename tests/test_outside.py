@@ -1290,13 +1290,23 @@ def test_any_other_way_out_says_so_as_well(allowed, monkeypatch):
 @pytest.mark.skipif(not hasattr(signal, "pthread_kill"), reason="no such signal here")
 def test_a_real_ctrl_c_while_waiting_for_the_answer(allowed, https, monkeypatch, capsys):
     main_thread = threading.main_thread().ident
+    noted = threading.Event()  # before that, "may have been sent" is the right answer
+
+    def transport(request, timeout):
+        def note_left(left):
+            request.note_left(left)
+            if left == "yes":
+                noted.set()
+
+        return REAL_TRANSPORT(replace(request, note_left=note_left), timeout)
 
     def interrupt(connection):
+        noted.wait(5)
         signal.pthread_kill(main_thread, signal.SIGINT)
         time.sleep(STALL)
 
     arrived = https(interrupt)
-    monkeypatch.setattr(outside, "http_transport", REAL_TRANSPORT)
+    monkeypatch.setattr(outside, "http_transport", transport)
     with pytest.raises(SystemExit) as ended:
         via_cli(["pangram"])
     assert ended.value.code == 130
