@@ -23,9 +23,14 @@ them – on human-written text the length-blind scorer’s false-accusation rate
 | `detectors=` | all four deterministic detectors                                                                                 | a model-based detector                                                                           |
 | `aggregate=` | [`ductus.score.density_aggregate()`](ductus.score.html.md#ductus.score.density_aggregate) | [`ductus.score.aggregate()`](ductus.score.html.md#ductus.score.aggregate) |
 
-`extra_signals=` is not a seam but an input: evidence produced elsewhere –
-by an agent reading the text, by a vendor API – attached to the segment that
-contains it. It is how the shipped skills feed a model’s reading back in.
+`extra_signals=` is not a seam but an input: evidence produced elsewhere,
+such as an agent’s reading of the text, attached to the segment that contains it. It is
+how the shipped skills feed a model’s reading back in.
+
+A detector that asks an outside service ([`ductus.outside`](ductus.outside.html.md#module-ductus.outside)) also has something to
+disclose: what left the machine, and what came of it. [`gauge()`](#ductus.core.gauge) puts that in
+`report.meta["outside"]`. [`iter_segments()`](#ductus.core.iter_segments) has no report to put it in, so it warns
+when a service it was asked for by name gave no answer.
 
 ```pycon
 >>> report = gauge("Great question! Let's delve into this robust tapestry.")
@@ -58,6 +63,11 @@ the argument and what it cost.
 The segments themselves are untouched by this, and remain the better evidence: a
 flagged sentence says much more than a flagged document.
 
+**An outside service never counts in the document verdict** ([`ductus.outside`](ductus.outside.html.md#module-ductus.outside)).
+Its signals show, and weigh in the segments they are about, but one label over a whole
+text would otherwise decide the verdict alone, and how often such a service is wrong
+has not been measured here. The verdict is what this package’s own evidence says.
+
 ```pycon
 >>> r = gauge("It is important to note that this is a robust tapestry.")
 >>> r.document.lean > 0 and r.n_chars == 55
@@ -72,6 +82,10 @@ True
 ### ductus.core.iter_segments(text, \*, segmenter='paragraph', detectors=None, aggregate=<function density_aggregate>, extra_signals=())
 
 Yield one scored segment at a time.
+
+With an outside service among the `detectors`, everything is read first and the
+segments follow. There is no report here to say that the text was sent, so a warning
+says it, whether or not the service answered.
 
 ```pycon
 >>> segs = list(iter_segments("Let's delve in.\n\nSent it Friday."))

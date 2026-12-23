@@ -128,7 +128,7 @@ Whether `other` falls entirely inside this span.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-#### *classmethod* of(text, start, end, , level='segment')
+#### *classmethod* of(text, start, end, `*`, level='segment')
 
 Build a span over `text`, capturing its re-anchoring context.
 
@@ -185,7 +185,7 @@ weight changes this package only – `acquaint` reads `tier` and never
 `weight`. Changing a tier is a two-package decision; see
 `misc/docs/document-verdict-decision.md`.
 
-### ductus.aggregate(signals, , n_chars=None)
+### ductus.aggregate(signals, `*`, n_chars=None)
 
 Reduce evidence to `(lean, strength, label)`. Length-blind, by construction.
 
@@ -211,7 +211,7 @@ stray signals weigh the same in 600 characters as in 3000. See
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### ductus.density_aggregate(signals, , n_chars=None)
+### ductus.density_aggregate(signals, `*`, n_chars=None)
 
 Like [`aggregate()`](#ductus.aggregate), but `strength` is an evidence *rate*, not a total.
 
@@ -257,6 +257,11 @@ the argument and what it cost.
 The segments themselves are untouched by this, and remain the better evidence: a
 flagged sentence says much more than a flagged document.
 
+**An outside service never counts in the document verdict** ([`ductus.outside`](ductus.outside.html.md#module-ductus.outside)).
+Its signals show, and weigh in the segments they are about, but one label over a whole
+text would otherwise decide the verdict alone, and how often such a service is wrong
+has not been measured here. The verdict is what this package’s own evidence says.
+
 ```pycon
 >>> r = gauge("It is important to note that this is a robust tapestry.")
 >>> r.document.lean > 0 and r.n_chars == 55
@@ -272,6 +277,10 @@ True
 
 Yield one scored segment at a time.
 
+With an outside service among the `detectors`, everything is read first and the
+segments follow. There is no report here to say that the text was sent, so a warning
+says it, whether or not the service answered.
+
 ```pycon
 >>> segs = list(iter_segments("Let's delve in.\n\nSent it Friday."))
 >>> len(segs), segs[0].label
@@ -281,7 +290,7 @@ Yield one scored segment at a time.
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Segment`](ductus.base.html.md#ductus.base.Segment)]
 
-### ductus.iter_tell_matches(text, , rules=None, tiers=None, offset=0)
+### ductus.iter_tell_matches(text, `*`, rules=None, tiers=None, offset=0)
 
 Every catalogue hit in `text`, in document order.
 
@@ -315,7 +324,7 @@ True
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`TellRule`](ductus.tells.html.md#ductus.tells.TellRule), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
 
-### ductus.to_html(report, , text=None, title='Where this reads as machine-written', subtitle='')
+### ductus.to_html(report, `*`, text=None, title='Where this reads as machine-written', subtitle='')
 
 A single self-contained HTML file. `text` defaults to the spans’ own quotes.
 
@@ -329,7 +338,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### ductus.to_json(report, , indent=2)
+### ductus.to_json(report, `*`, indent=2)
 
 The whole report, serialized.
 
@@ -343,7 +352,7 @@ The whole report, serialized.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### ductus.to_markdown(report, , text=None, title='Reading')
+### ductus.to_markdown(report, `*`, text=None, title='Reading')
 
 A readable diagnosis: synopsis first, then the flagged segments.
 
@@ -359,18 +368,20 @@ True
 
 ### Modules
 
-| [`base`](ductus.base.html.md#module-ductus.base)           | The data model: where a finding lives, what it claims, and how much it weighs.     |
-|------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
-| [`consensus`](ductus.consensus.html.md#module-ductus.consensus) | Several close readers, and the sentences at least `k` of them agree on.            |
-| [`core`](ductus.core.html.md#module-ductus.core)           | The core: stream segments, or take the whole report.                               |
-| [`curvature`](ductus.curvature.html.md#module-ductus.curvature) | Model-based detectors -- the `[local]` extra.                                      |
-| [`data`](ductus.data.html.md#module-ductus.data)           | Bundled non-code data: the tells catalogue, agent skills, and the reader subagent. |
-| [`detect`](ductus.detect.html.md#module-ductus.detect)       | The detectors -- the `detectors=` seam.                                            |
-| [`http`](ductus.http.html.md#module-ductus.http)           | The HTTP surface: the same verbs the CLI dispatches, served over HTTP.             |
-| [`limits`](ductus.limits.html.md#module-ductus.limits)       | The measured limits of the shipped defaults: the one place their numbers live.     |
-| [`mcp`](ductus.mcp.html.md#module-ductus.mcp)             | The MCP surface: the same verbs the CLI dispatches, emitted as MCP tools.          |
-| [`render`](ductus.render.html.md#module-ductus.render)       | Turning a report into something a person reads: JSON, Markdown, or HTML.           |
-| [`score`](ductus.score.html.md#module-ductus.score)         | Turning evidence into a lean -- the `aggregate=` seam.                             |
-| [`segment`](ductus.segment.html.md#module-ductus.segment)     | Cutting a text into the units that get scored -- the `segmenter=` seam.            |
-| [`tells`](ductus.tells.html.md#module-ductus.tells)         | The tells catalogue: named regular-expression patterns, tiered by confidence.      |
-| [`tools`](ductus.tools.html.md#module-ductus.tools)         | The verb SSOT: plain functions, JSON-ready in, JSON-ready out.                     |
+| [`base`](ductus.base.html.md#module-ductus.base)           | The data model: where a finding lives, what it claims, and how much it weighs.                                                                                   |
+|------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`consensus`](ductus.consensus.html.md#module-ductus.consensus) | Several close readers, and the sentences at least `k` of them agree on.                                                                                          |
+| [`core`](ductus.core.html.md#module-ductus.core)           | The core: stream segments, or take the whole report.                                                                                                             |
+| [`curvature`](ductus.curvature.html.md#module-ductus.curvature) | Model-based detectors -- the `[local]` extra.                                                                                                                    |
+| [`data`](ductus.data.html.md#module-ductus.data)           | Bundled non-code data: the tells catalogue, agent skills, and the reader subagent.                                                                               |
+| [`detect`](ductus.detect.html.md#module-ductus.detect)       | The detectors -- the `detectors=` seam.                                                                                                                          |
+| [`http`](ductus.http.html.md#module-ductus.http)           | The HTTP surface: the same verbs the CLI dispatches, served over HTTP.                                                                                           |
+| [`limits`](ductus.limits.html.md#module-ductus.limits)       | The measured limits of the shipped defaults: the one place their numbers live.                                                                                   |
+| [`mcp`](ductus.mcp.html.md#module-ductus.mcp)             | The MCP surface: the same verbs the CLI dispatches, emitted as MCP tools.                                                                                        |
+| [`outside`](ductus.outside.html.md#module-ductus.outside)     | Outside AI-text detection services: off by default, and never on by accident.                                                                                    |
+| [`render`](ductus.render.html.md#module-ductus.render)       | Turning a report into something a person reads: JSON, Markdown, or HTML.                                                                                         |
+| [`score`](ductus.score.html.md#module-ductus.score)         | Turning evidence into a lean -- the `aggregate=` seam.                                                                                                           |
+| [`segment`](ductus.segment.html.md#module-ductus.segment)     | Cutting a text into the units that get scored -- the `segmenter=` seam.                                                                                          |
+| [`tells`](ductus.tells.html.md#module-ductus.tells)         | The tells catalogue: named regular-expression patterns, tiered by confidence.                                                                                    |
+| [`tools`](ductus.tools.html.md#module-ductus.tools)         | The verb SSOT: plain functions, JSON-ready in, JSON-ready out.                                                                                                   |
+| [`wire`](ductus.wire.html.md#module-ductus.wire)           | One HTTPS request that stops when it is told to: the default transport of [`ductus.outside`](ductus.outside.html.md#module-ductus.outside). |

@@ -28,8 +28,13 @@ Two more ship behind the `[local]` extra – `fast-detect-gpt` and
 named, but whether they belong in [`DEFAULT_DETECTORS`](#ductus.detect.DEFAULT_DETECTORS) is settled by
 measurement, not by being new – see `misc/docs/phase-1-results.md`.
 
-Adding another one – a vendor API, a supervised classifier – means writing one more
-function of this shape. Nothing else in the package changes.
+Adding another one – a supervised classifier, say – means writing one more function of
+this shape. Nothing else in the package changes.
+
+Detectors that **send the text to an outside service** can be named here too, but they
+are not in [`DETECTORS`](#ductus.detect.DETECTORS): they live in [`ductus.outside.SERVICES`](ductus.outside.html.md#ductus.outside.SERVICES), and naming
+one is refused unless the user has also switched it on in their own configuration. So
+running “every detector in the registry” can never send anything.
 
 ```pycon
 >>> from ductus.base import Span
@@ -75,7 +80,7 @@ fast-detect-gpt` works, without being on by default. Registering is cheap –
 [`ductus.curvature`](ductus.curvature.html.md#module-ductus.curvature) imports nothing heavier than [`ductus.base`](ductus.base.html.md#module-ductus.base) until one
 of its detectors is actually called.
 
-### ductus.detect.binoculars(text, span, , observer='distilgpt2', performer='gpt2', bands=((1.5, 0.3), (2.5, 0.45)), min_windows=6, min_tokens=16, device=None)
+### ductus.detect.binoculars(text, span, `*`, observer='distilgpt2', performer='gpt2', bands=((1.5, 0.3), (2.5, 0.45)), min_windows=6, min_tokens=16, device=None)
 
 Cross-perplexity of a paired observer and performer, as a standing in this text.
 
@@ -92,6 +97,11 @@ Needs the `[local]` extra, and observer and performer must share a tokenizer.
 
 Resolve a detector spec into callables and their names.
 
+`"default"` stands for [`DEFAULT_DETECTORS`](#ductus.detect.DEFAULT_DETECTORS), so adding one to them does not
+mean retyping them. It is the only group name there is and never includes an outside
+service. Those have to be named, and are refused here, before anything runs, unless
+the user’s configuration allows them ([`ductus.outside`](ductus.outside.html.md#module-ductus.outside)).
+
 ```pycon
 >>> fns, names = detectors_from(["forensic"])
 >>> names
@@ -99,12 +109,15 @@ Resolve a detector spec into callables and their names.
 >>> _, names = detectors_from(None)
 >>> names
 ('tells', 'forensic', 'rhetoric', 'rhythm')
+>>> _, names = detectors_from(["default", "binoculars"])
+>>> names
+('tells', 'forensic', 'rhetoric', 'rhythm', 'binoculars')
 ```
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Span`](ductus.base.html.md#ductus.base.Span)], [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Signal`](ductus.base.html.md#ductus.base.Signal)]]], [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]]
 
-### ductus.detect.fast_detect_gpt(text, span, , model='gpt2', bands=((1.5, 0.3), (2.5, 0.45)), min_windows=6, min_tokens=16, device=None)
+### ductus.detect.fast_detect_gpt(text, span, `*`, model='gpt2', bands=((1.5, 0.3), (2.5, 0.45)), min_windows=6, min_tokens=16, device=None)
 
 Conditional probability curvature, read as a standing within this document.
 

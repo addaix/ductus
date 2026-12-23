@@ -8,6 +8,11 @@ an MCP server or an HTTP request is – `__main__` runs these through `cw`,
 functions as MCP tools, and `qh.mk_app` would serve them over HTTP, all from
 this one list. Adding a surface never means writing a second implementation.
 
+A surface does have to say what it is, by wrapping the verbs in
+[`ductus.outside.called_over()`](ductus.outside.html.md#ductus.outside.called_over); `__main__`, [`ductus.mcp`](ductus.mcp.html.md#module-ductus.mcp) and
+[`ductus.http`](ductus.http.html.md#module-ductus.http) do. One that does not still works, except that no outside service can
+be used through it.
+
 ```pycon
 >>> out = gauge("Great question! Let's delve in.", format="json")
 >>> import json; json.loads(out)["document"]["label"]
@@ -32,8 +37,9 @@ measure on reference texts, and `gauge(baseline=...)` sets the two side by side.
 | [`install_skills`](#ductus.tools.install_skills)(\*[, target, write])              | Link this package's shipped skills into an agent host's skills directory.           |
 | [`segmenters`](#ductus.tools.segmenters)()                                     | The available ways of cutting the text into scored units.                           |
 | [`tells`](#ductus.tools.tells)(\*[, tier])                                | The tells catalogue, optionally filtered to one tier (E, W or S).                   |
+| [`would_send`](#ductus.tools.would_send)(source, service)                      | Show exactly what an outside service would be sent, and the cost.                   |
 
-### ductus.tools.baseline(sources, , judgments_dir=None, k=2, format='json', out=None)
+### ductus.tools.baseline(sources, `*`, judgments_dir=None, k=2, format='json', out=None)
 
 The multi-reader consensus density on reference texts, to read a new text beside.
 
@@ -65,15 +71,18 @@ True
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
-### ductus.tools.gauge(source, , format='markdown', segmenter='paragraph', detectors=None, judgments=None, k=2, baseline=None, out=None, title=None)
+### ductus.tools.gauge(source, `*`, format='markdown', segmenter='paragraph', detectors=None, judgments=None, k=2, baseline=None, out=None, title=None)
 
 Gauge how machine-written a text reads, and render the result.
 
 `source` is a file path, a literal string, or `-` for stdin.
 `format` is one of markdown, json, html. `detectors` is a comma-separated
-subset of the available detectors. `title` overrides the heading of the
-markdown and html renderings (each has its own default). `judgments` is a path to a JSON file of
-an agent’s own readings, folded in alongside the deterministic ones. With
+subset of the available detectors, where `default` stands for the default ones.
+Naming an outside service (`default,pangram`) sends the whole text to that company;
+it is refused unless the user has switched the service on in their own configuration,
+and [`would_send()`](#ductus.tools.would_send) shows what would go. `title` overrides the heading of the
+markdown and html renderings (each has its own default). `judgments` is a path to a
+JSON file of an agent’s own readings, folded in alongside the deterministic ones. With
 `out`, the result is written there and a one-line summary is returned.
 
 Give `judgments` several times – one file per independent reader – and what is
@@ -129,7 +138,7 @@ knowing anything about `gauge`.
 {}
 ```
 
-### ductus.tools.install_skills(, target=None, write=False)
+### ductus.tools.install_skills(`*`, target=None, write=False)
 
 Link this package’s shipped skills into an agent host’s skills directory.
 
@@ -156,7 +165,7 @@ The available ways of cutting the text into scored units.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### ductus.tools.tells(, tier=None)
+### ductus.tools.tells(`*`, tier=None)
 
 The tells catalogue, optionally filtered to one tier (E, W or S).
 
@@ -169,3 +178,21 @@ True
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+### ductus.tools.would_send(source, service)
+
+Show exactly what an outside service would be sent, and the cost. Sends nothing.
+
+`source` is a file path, a literal string, or `-` for stdin, as in [`gauge()`](#ductus.tools.gauge).
+`service` is the outside service to ask about, for example `pangram`. The answer
+has the address, the whole request body, the word count, the estimated cost, what the
+service keeps, and `missing`: whatever still stops the text from being sent.
+
+```pycon
+>>> shown = would_send("word " * 120, "pangram")
+>>> shown["sent"], shown["n_words"], shown["estimated_cost_usd"]
+(False, 120, 0.1)
+```
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]

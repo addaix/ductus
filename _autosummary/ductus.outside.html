@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+
+<html :class="{ 'dark' : darkMode === true }" data-content_root="../" lang="en" x-data="{ darkMode: $persist(window.matchMedia('(prefers-color-scheme: dark)').matches), activeSection: ''}">
+<head>
+<script>
+    (function () {
+      // Set initial color scheme
+      if ((localStorage.getItem("_x_darkMode") === "true") || (window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+        document.documentElement.classList.add("dark");
+      }
+
+      // Watch for media preference changes
+      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (event) => {
+        localStorage.setItem("_x_darkMode", event.matches);
+        document.documentElement.classList.toggle("dark", event.matches);
+      });
+    })();
+  </script>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta charset="utf-8"/>
+<meta content="#ffffff" media="(prefers-color-scheme: light)" name="theme-color"/>
+<meta content="#030711" media="(prefers-color-scheme: dark)" name="theme-color"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<link href="ductus.outside.html.md" rel="alternate" type="text/markdown"/>
+<link href="../llms.txt" rel="describedby" type="text/markdown"/>
+<link href="ductus.outside.html.md" rel="alternate" type="text/markdown"/>
+<link href="llms.txt" rel="describedby"/>
+<title>ductus.outside | ductus</title>
+<meta content="ductus.outside | ductus" property="og:title"/>
+<meta content="ductus.outside | ductus" name="twitter:title"/>
+<link href="../_static/pygments.css?v=d75fae25" rel="stylesheet" type="text/css"/>
+<link href="../_static/theme.css?v=009055c6" rel="stylesheet" type="text/css"/>
+<link href="../_static/sphinx_autodoc_typehints.css?v=057ac668" rel="stylesheet" type="text/css"/>
+<link href="../_static/copybutton.css?v=76b2166b" rel="stylesheet" type="text/css"/>
+<link href="../_static/epythet.css?v=f7dd8900" rel="stylesheet" type="text/css"/>
+<link href="../search.html" rel="search" title="Search"/>
+<link href="../genindex.html" rel="index" title="Index"/>
+<link href="ductus.render.html" rel="next" title="ductus.render"/>
+<link href="ductus.mcp.html" rel="prev" title="ductus.mcp"/>
+</head>
+<body :class="{ 'overflow-hidden': showSidebar }" class="min-h-screen font-sans antialiased bg-background text-foreground" x-data="{ showSidebar: false, showScrollTop: false }">
+<div @click.self="showSidebar = false" class="fixed inset-0 z-50 overflow-hidden bg-background/80 backdrop-blur-sm md:hidden" x-cloak="" x-show="showSidebar"></div><div class="relative flex flex-col min-h-screen" id="page"><a class="absolute top-0 left-0 z-[100] block bg-background p-4 text-xl transition -translate-x-full opacity-0 focus:translate-x-0 focus:opacity-100" href="#content">
+      Skip to content
+    </a><header class="sticky top-0 z-40 w-full border-b shadow-xs border-border bg-background/90 backdrop-blur"><div class="container flex items-center h-14">
+<div class="hidden mr-4 md:flex">
+<a class="flex items-center mr-6" href="../index.html"><span class="hidden font-bold sm:inline-block text-clip whitespace-nowrap">ductus</span>
+</a><nav class="flex items-center gap-6 text-sm font-medium">
+<a class="transition-colors hover:text-foreground/80 text-foreground/60" href="https://github.com/addaix/ductus" rel="noopener nofollow">GitHub</a>
+</nav></div><button @click="showSidebar = true" class="inline-flex items-center justify-center h-10 px-0 py-2 mr-2 text-base font-medium transition-colors rounded-md hover:text-accent-foreground hover:bg-transparent md:hidden" type="button">
+<svg aria-hidden="true" fill="currentColor" height="24" viewbox="0 96 960 960" width="24" xmlns="http://www.w3.org/2000/svg">
+<path d="M152.587 825.087q-19.152 0-32.326-13.174t-13.174-32.326q0-19.152 13.174-32.326t32.326-13.174h440q19.152 0 32.326 13.174t13.174 32.326q0 19.152-13.174 32.326t-32.326 13.174h-440Zm0-203.587q-19.152 0-32.326-13.174T107.087 576q0-19.152 13.174-32.326t32.326-13.174h320q19.152 0 32.326 13.174T518.087 576q0 19.152-13.174 32.326T472.587 621.5h-320Zm0-203.587q-19.152 0-32.326-13.174t-13.174-32.326q0-19.152 13.174-32.326t32.326-13.174h440q19.152 0 32.326 13.174t13.174 32.326q0 19.152-13.174 32.326t-32.326 13.174h-440ZM708.913 576l112.174 112.174q12.674 12.674 12.674 31.826t-12.674 31.826Q808.413 764.5 789.261 764.5t-31.826-12.674l-144-144Q600 594.391 600 576t13.435-31.826l144-144q12.674-12.674 31.826-12.674t31.826 12.674q12.674 12.674 12.674 31.826t-12.674 31.826L708.913 576Z"></path>
+</svg>
+<span class="sr-only">Toggle navigation menu</span>
+</button>
+<div class="flex items-center justify-between flex-1 gap-2 sm:gap-4 md:justify-end">
+<div class="flex-1 w-full md:w-auto md:flex-none"><form @keydown.k.window.meta="$refs.search.focus()" action="../search.html" class="relative flex items-center group" id="searchbox" method="get">
+<input aria-label="Search the docs" class="inline-flex items-center font-medium transition-colors bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background border border-input hover:bg-accent focus:bg-accent hover:text-accent-foreground focus:text-accent-foreground hover:placeholder-accent-foreground py-2 px-4 relative h-9 w-full justify-start rounded-[0.5rem] text-sm text-muted-foreground sm:pr-12 md:w-40 lg:w-64" id="search-input" name="q" placeholder="Search ..." type="search" x-ref="search"/>
+<kbd class="pointer-events-none absolute right-1.5 top-2 hidden h-5 select-none text-muted-foreground items-center gap-1 rounded border border-border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 sm:flex group-hover:bg-accent group-hover:text-accent-foreground">
+<span class="text-xs">⌘</span>
+    K
+  </kbd>
+</form>
+</div>
+<nav class="flex items-center gap-1">
+<button @click="darkMode = !darkMode" class="relative inline-flex items-center justify-center px-0 text-sm font-medium transition-colors rounded-md hover:bg-accent hover:text-accent-foreground h-9 w-9" title="Toggle color scheme" type="button">
+<svg class="absolute transition-all scale-100 rotate-0 dark:-rotate-90 dark:scale-0" fill="currentColor" height="16" viewbox="0 96 960 960" width="16" xmlns="http://www.w3.org/2000/svg">
+<path d="M480 685q45.456 0 77.228-31.772Q589 621.456 589 576q0-45.456-31.772-77.228Q525.456 467 480 467q-45.456 0-77.228 31.772Q371 530.544 371 576q0 45.456 31.772 77.228Q434.544 685 480 685Zm0 91q-83 0-141.5-58.5T280 576q0-83 58.5-141.5T480 376q83 0 141.5 58.5T680 576q0 83-58.5 141.5T480 776ZM80 621.5q-19.152 0-32.326-13.174T34.5 576q0-19.152 13.174-32.326T80 530.5h80q19.152 0 32.326 13.174T205.5 576q0 19.152-13.174 32.326T160 621.5H80Zm720 0q-19.152 0-32.326-13.174T754.5 576q0-19.152 13.174-32.326T800 530.5h80q19.152 0 32.326 13.174T925.5 576q0 19.152-13.174 32.326T880 621.5h-80Zm-320-320q-19.152 0-32.326-13.174T434.5 256v-80q0-19.152 13.174-32.326T480 130.5q19.152 0 32.326 13.174T525.5 176v80q0 19.152-13.174 32.326T480 301.5Zm0 720q-19.152 0-32.326-13.17Q434.5 995.152 434.5 976v-80q0-19.152 13.174-32.326T480 850.5q19.152 0 32.326 13.174T525.5 896v80q0 19.152-13.174 32.33-13.174 13.17-32.326 13.17ZM222.174 382.065l-43-42Q165.5 327.391 166 308.239t13.174-33.065q13.435-13.674 32.587-13.674t32.065 13.674l42.239 43q12.674 13.435 12.555 31.706-.12 18.272-12.555 31.946-12.674 13.674-31.445 13.413-18.772-.261-32.446-13.174Zm494 494.761-42.239-43q-12.674-13.435-12.674-32.087t12.674-31.565Q686.609 756.5 705.38 757q18.772.5 32.446 13.174l43 41.761Q794.5 824.609 794 843.761t-13.174 33.065Q767.391 890.5 748.239 890.5t-32.065-13.674Zm-42-494.761Q660.5 369.391 661 350.62q.5-18.772 13.174-32.446l41.761-43Q728.609 261.5 747.761 262t33.065 13.174q13.674 13.435 13.674 32.587t-13.674 32.065l-43 42.239q-13.435 12.674-31.706 12.555-18.272-.12-31.946-12.555Zm-495 494.761Q165.5 863.391 165.5 844.239t13.674-32.065l43-42.239q13.435-12.674 32.087-12.674t31.565 12.674Q299.5 782.609 299 801.38q-.5 18.772-13.174 32.446l-41.761 43Q231.391 890.5 212.239 890t-33.065-13.174ZM480 576Z"></path>
+</svg>
+<svg class="absolute transition-all scale-0 rotate-90 dark:rotate-0 dark:scale-100" fill="currentColor" height="16" viewbox="0 96 960 960" width="16" xmlns="http://www.w3.org/2000/svg">
+<path d="M480 936q-151 0-255.5-104.5T120 576q0-138 90-239.5T440 218q25-3 39 18t-1 44q-17 26-25.5 55t-8.5 61q0 90 63 153t153 63q31 0 61.5-9t54.5-25q21-14 43-1.5t19 39.5q-14 138-117.5 229T480 936Zm0-80q88 0 158-48.5T740 681q-20 5-40 8t-40 3q-123 0-209.5-86.5T364 396q0-20 3-40t8-40q-78 32-126.5 102T200 576q0 116 82 198t198 82Zm-10-270Z"></path>
+</svg>
+</button>
+</nav>
+</div>
+</div>
+</header>
+<div class="flex-1"><div class="container md:grid md:grid-cols-[220px_minmax(0,1fr)] md:gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10"><aside :aria-hidden="!showSidebar" :class="{ 'translate-x-0': showSidebar }" class="fixed inset-y-0 left-0 md:top-14 z-50 md:z-30 bg-background md:bg-transparent transition-all duration-100 -translate-x-full md:translate-x-0 ml-0 p-6 md:p-0 md:-ml-2 md:h-[calc(100vh-3.5rem)] w-5/6 md:w-full overflow-y-auto border-r border-border md:sticky" id="left-sidebar">
+<a class="justify-start text-sm md:!hidden bg-background" href="../index.html"><span class="font-bold text-clip whitespace-nowrap">ductus</span>
+</a>
+<div class="relative overflow-hidden md:overflow-auto my-4 md:my-0">
+<div class="overflow-y-auto h-full w-full relative pr-6"><nav class="flex md:hidden flex-col font-medium mt-4">
+<a href="https://github.com/addaix/ductus" rel="nofollow noopener">GitHub</a>
+</nav><nav class="table w-full min-w-full my-6 lg:my-8">
+<ul class="current">
+<li class="toctree-l1 current" x-data="{ expanded: $el.classList.contains('current') ? true : false }"><a :class="{ 'expanded' : expanded }" @click="expanded = !expanded" class="reference internal expandable" href="../api.html">API reference<button @click.prevent.stop="expanded = !expanded" type="button" x-cloak=""><span class="sr-only"></span><svg fill="currentColor" height="18px" stroke="none" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></button></a><ul class="current" x-show="expanded">
+<li class="toctree-l2 current" x-data="{ expanded: $el.classList.contains('current') ? true : false }"><a :class="{ 'expanded' : expanded }" @click="expanded = !expanded" class="reference internal expandable" href="ductus.html">ductus<button @click.prevent.stop="expanded = !expanded" type="button" x-cloak=""><span class="sr-only"></span><svg fill="currentColor" height="18px" stroke="none" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></button></a><ul class="current" x-show="expanded">
+<li class="toctree-l3"><a class="reference internal" href="ductus.base.html">ductus.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.consensus.html">ductus.consensus</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.core.html">ductus.core</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.curvature.html">ductus.curvature</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.data.html">ductus.data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.detect.html">ductus.detect</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.http.html">ductus.http</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.limits.html">ductus.limits</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.mcp.html">ductus.mcp</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">ductus.outside</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.render.html">ductus.render</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.score.html">ductus.score</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.segment.html">ductus.segment</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.tells.html">ductus.tells</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.tools.html">ductus.tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.wire.html">ductus.wire</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../ai-agents.html">For AI agents</a></li>
+</ul>
+</nav>
+</div>
+</div>
+<button @click="showSidebar = false" class="absolute md:hidden right-4 top-4 rounded-sm opacity-70 transition-opacity hover:opacity-100" type="button">
+<svg class="h-4 w-4" fill="currentColor" height="24" stroke="none" viewbox="0 96 960 960" width="24" xmlns="http://www.w3.org/2000/svg">
+<path d="M480 632 284 828q-11 11-28 11t-28-11q-11-11-11-28t11-28l196-196-196-196q-11-11-11-28t11-28q11-11 28-11t28 11l196 196 196-196q11-11 28-11t28 11q11 11 11 28t-11 28L536 576l196 196q11 11 11 28t-11 28q-11 11-28 11t-28-11L480 632Z"></path>
+</svg>
+</button>
+</aside>
+<main class="relative py-6 lg:gap-10 lg:py-8 xl:grid xl:grid-cols-[1fr_300px]">
+<div class="w-full min-w-0 mx-auto">
+<nav aria-label="breadcrumbs" class="flex items-center mb-4 space-x-1 text-sm text-muted-foreground">
+<a class="overflow-hidden text-ellipsis whitespace-nowrap hover:text-foreground" href="../index.html">
+<span class="hidden md:inline">ductus</span>
+<svg aria-label="Home" class="md:hidden" fill="currentColor" height="18" stroke="none" viewbox="0 96 960 960" width="18" xmlns="http://www.w3.org/2000/svg">
+<path d="M240 856h120V616h240v240h120V496L480 316 240 496v360Zm-80 80V456l320-240 320 240v480H520V696h-80v240H160Zm320-350Z"></path>
+</svg>
+</a>
+<div class="mr-1">/</div><a class="hover:text-foreground overflow-hidden text-ellipsis whitespace-nowrap" href="../api.html">API reference</a>
+<div class="mr-1">/</div><a class="hover:text-foreground overflow-hidden text-ellipsis whitespace-nowrap" href="ductus.html">ductus</a>
+<div class="mr-1">/</div><span aria-current="page" class="font-medium text-foreground overflow-hidden text-ellipsis whitespace-nowrap">ductus.outside</span>
+</nav>
+<div id="content" role="main">
+<section id="module-ductus.outside">
+<span id="ductus-outside"></span><h1>ductus.outside<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#module-ductus.outside">¶</a></h1>
+<p>Outside AI-text detection services: off by default, and never on by accident.</p>
+<p>Every other detector in this package runs on the machine that calls it. The ones here
+send the text to somebody else’s, so the module is mostly about <em>permission</em>, and the
+adapter itself is a small part of it.</p>
+<p><strong>Two separate conditions must both hold before any text leaves:</strong></p>
+<ol class="arabic">
+<li><p>the service is <strong>named in the call</strong> (<code class="docutils literal notranslate"><span class="pre">detectors=["default",</span> <span class="pre">"pangram"]</span></code>), and</p></li>
+<li><p>the user has <strong>switched it on in their own configuration file</strong>
+(<a class="reference internal" href="#ductus.outside.CONFIG_SHOWN" title="ductus.outside.CONFIG_SHOWN"><code class="xref py py-data docutils literal notranslate"><span class="pre">CONFIG_SHOWN</span></code></a>):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="n">outside</span><span class="p">:</span>
+</span><span id="line-2">  <span class="n">pangram</span><span class="p">:</span>
+</span><span id="line-3">    <span class="n">enabled</span><span class="p">:</span> <span class="n">true</span>
+</span></code></pre></div>
+</div>
+</li>
+</ol>
+<p>Having an API key is not consent. No environment variable switches a service on or
+points at another configuration file, no default list or wildcard contains one
+(<a class="reference internal" href="#ductus.outside.SERVICES" title="ductus.outside.SERVICES"><code class="xref py py-data docutils literal notranslate"><span class="pre">SERVICES</span></code></a> is deliberately not part of <a class="reference internal" href="ductus.detect.html#ductus.detect.DETECTORS" title="ductus.detect.DETECTORS"><code class="xref py py-data docutils literal notranslate"><span class="pre">ductus.detect.DETECTORS</span></code></a>), and a
+caller over MCP or HTTP is refused unless that same file also says
+<code class="docutils literal notranslate"><span class="pre">allow_from:</span> <span class="pre">[mcp]</span></code> or <code class="docutils literal notranslate"><span class="pre">allow_from:</span> <span class="pre">[http]</span></code>. <a class="reference internal" href="#ductus.outside.missing_for" title="ductus.outside.missing_for"><code class="xref py py-func docutils literal notranslate"><span class="pre">missing_for()</span></code></a> is the whole
+rule, in one place; the README has it as a table, and <code class="docutils literal notranslate"><span class="pre">tests/test_outside.py</span></code> checks
+every cell.</p>
+<p><a class="reference internal" href="#ductus.outside.preview" title="ductus.outside.preview"><code class="xref py py-func docutils literal notranslate"><span class="pre">preview()</span></code></a> shows exactly what would be sent, where, and the estimated cost. It
+builds the request with the same function the real call uses, and sends nothing.</p>
+<p><strong>What comes back is translated, not passed on.</strong> A service answers in probabilities.
+This package never reports one (<code class="docutils literal notranslate"><span class="pre">misc/docs/why-no-percentage.md</span></code>), so an adapter
+reads only the service’s own words for a passage – its label, and which of its coarse
+bands the label is in – and <a class="reference internal" href="#ductus.outside.WEIGHTS" title="ductus.outside.WEIGHTS"><code class="xref py py-data docutils literal notranslate"><span class="pre">WEIGHTS</span></code></a> turns those into an ordinary
+<a class="reference internal" href="ductus.base.html#ductus.base.Signal" title="ductus.base.Signal"><code class="xref py py-class docutils literal notranslate"><span class="pre">Signal</span></code></a>. The scores are never read, so they cannot leak.</p>
+<p><strong>Adding a second service</strong> is one <a class="reference internal" href="#ductus.outside.Service" title="ductus.outside.Service"><code class="xref py py-class docutils literal notranslate"><span class="pre">Service</span></code></a> record: a function from the text to
+a <a class="reference internal" href="#ductus.outside.Request" title="ductus.outside.Request"><code class="xref py py-class docutils literal notranslate"><span class="pre">Request</span></code></a>, a function from the answer to an <a class="reference internal" href="#ductus.outside.Answer" title="ductus.outside.Answer"><code class="xref py py-class docutils literal notranslate"><span class="pre">Answer</span></code></a>, and the facts a
+user needs before agreeing (host, price, what is kept). Permission, limits, anchoring,
+failure and disclosure are already here and are the same for all of them.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">SERVICES</span><span class="p">)</span>
+</span><span id="line-2"><span class="go">['pangram']</span>
+</span><span id="line-3"><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ductus.detect</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_DETECTORS</span><span class="p">,</span> <span class="n">DETECTORS</span>
+</span><span id="line-4"><span class="gp">&gt;&gt;&gt; </span><span class="nb">set</span><span class="p">(</span><span class="n">SERVICES</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">DETECTORS</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">DEFAULT_DETECTORS</span><span class="p">))</span>
+</span><span id="line-5"><span class="go">set()</span>
+</span></code></pre></div>
+</div>
+<p class="rubric">Module Attributes</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#ductus.outside.REMOTE_SURFACES" title="ductus.outside.REMOTE_SURFACES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">REMOTE_SURFACES</span></code></a></p></td>
+<td><p>Surfaces whose caller is not necessarily the person whose configuration this is.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#ductus.outside.CONFIG_SHOWN" title="ductus.outside.CONFIG_SHOWN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CONFIG_SHOWN</span></code></a></p></td>
+<td><p>The configuration file as shown to people.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#ductus.outside.SERVICES" title="ductus.outside.SERVICES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SERVICES</span></code></a></p></td>
+<td><p>Every outside service ductus can ask.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#ductus.outside.WEIGHTS" title="ductus.outside.WEIGHTS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WEIGHTS</span></code></a></p></td>
+<td><p>calling a person's writing a machine's is the expensive mistake, so a <em>moderate</em> machine label weighs less than a moderate human one, and a <code class="docutils literal notranslate"><span class="pre">weak</span></code> one says nothing either way.</p></td>
+</tr>
+</tbody>
+</table>
+<p class="rubric">Functions</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#ductus.outside.called_over" title="ductus.outside.called_over"><code class="xref py py-obj docutils literal notranslate"><span class="pre">called_over</span></code></a>(surface)</p></td>
+<td><p>Decorate a verb so that calls to it are known to come through <code class="docutils literal notranslate"><span class="pre">surface</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#ductus.outside.calling_from" title="ductus.outside.calling_from"><code class="xref py py-obj docutils literal notranslate"><span class="pre">calling_from</span></code></a>(surface)</p></td>
+<td><p>Declare the surface for everything called inside the block.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#ductus.outside.missing_for" title="ductus.outside.missing_for"><code class="xref py py-obj docutils literal notranslate"><span class="pre">missing_for</span></code></a>(service, *, surface)</p></td>
+<td><p>What still stands between a call from <code class="docutils literal notranslate"><span class="pre">surface</span></code> and sending text.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#ductus.outside.outside_detector" title="ductus.outside.outside_detector"><code class="xref py py-obj docutils literal notranslate"><span class="pre">outside_detector</span></code></a>(service, *[, transport, ...])</p></td>
+<td><p>A detector, <code class="docutils literal notranslate"><span class="pre">(text,</span> <span class="pre">span)</span> <span class="pre">-&gt;</span> <span class="pre">Iterator[Signal]</span></code>, that asks <code class="docutils literal notranslate"><span class="pre">service</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#ductus.outside.preview" title="ductus.outside.preview"><code class="xref py py-obj docutils literal notranslate"><span class="pre">preview</span></code></a>(service, text, *[, surface])</p></td>
+<td><p>Exactly what would be sent, to where, and the estimated cost.</p></td>
+</tr>
+</tbody>
+</table>
+<p class="rubric">Classes</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#ductus.outside.Answer" title="ductus.outside.Answer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Answer</span></code></a>(passages[, version, unread])</p></td>
+<td><p>A service's reading of a whole text.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#ductus.outside.Passage" title="ductus.outside.Passage"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Passage</span></code></a>(quote, start, end, said, direction, band)</p></td>
+<td><p>What a service said about one stretch, in its words and then in ductus's.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#ductus.outside.Request" title="ductus.outside.Request"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Request</span></code></a>(method, url[, body, headers, note_left])</p></td>
+<td><p>One HTTP request.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#ductus.outside.Service" title="ductus.outside.Service"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Service</span></code></a>(name, title, request, read, key_env, ...)</p></td>
+<td><p>An outside service: how to ask it, and what a user should know before agreeing.</p></td>
+</tr>
+</tbody>
+</table>
+<p class="rubric">Exceptions</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#ductus.outside.OutsideRefused" title="ductus.outside.OutsideRefused"><code class="xref py py-obj docutils literal notranslate"><span class="pre">OutsideRefused</span></code></a></p></td>
+<td><p>An outside service was named, and something it needs from the user is missing.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#ductus.outside.SentThenFailed" title="ductus.outside.SentThenFailed"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SentThenFailed</span></code></a>(facts, error)</p></td>
+<td><p>Something failed after the text had left.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#ductus.outside.ServiceFailed" title="ductus.outside.ServiceFailed"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ServiceFailed</span></code></a></p></td>
+<td><p>A service did not give a usable answer.</p></td>
+</tr>
+</tbody>
+</table>
+<dl class="py class">
+<dt class="sig sig-object py" id="ductus.outside.Answer">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ductus.outside.</span></span><span class="sig-name descname"><span class="pre">Answer</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">passages</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">version</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">unread</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ductus/outside.html#Answer"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.outside.Answer" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.outside.Answer'">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
+<p>A service’s reading of a whole text. <code class="docutils literal notranslate"><span class="pre">unread</span></code> counts labels not understood.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+<dl class="py data">
+<dt class="sig sig-object py" id="ductus.outside.CONFIG_SHOWN">
+<span class="sig-prename descclassname"><span class="pre">ductus.outside.</span></span><span class="sig-name descname"><span class="pre">CONFIG_SHOWN</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'~/.config/ductus/config.yaml'</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.outside.CONFIG_SHOWN" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.outside.CONFIG_SHOWN'">¶</a></dt>
+<dd><p>The configuration file as shown to people. Error messages reach remote callers, so
+they carry this and never the expanded path, which has a user name in it.</p>
+</dd></dl>
+<dl class="py exception">
+<dt class="sig sig-object py" id="ductus.outside.OutsideRefused">
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ductus.outside.</span></span><span class="sig-name descname"><span class="pre">OutsideRefused</span></span><a class="reference internal" href="../_modules/ductus/outside.html#OutsideRefused"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.outside.OutsideRefused" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.outside.OutsideRefused'">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ValueError</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
+<p>An outside service was named, and something it needs from the user is missing.</p>
+</dd></dl>
+<dl class="py class">
+<dt class="sig sig-object py" id="ductus.outside.Passage">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ductus.outside.</span></span><span class="sig-name descname"><span class="pre">Passage</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">quote</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">start</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">end</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">said</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">direction</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">band</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ductus/outside.html#Passage"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.outside.Passage" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.outside.Passage'">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
+<p>What a service said about one stretch, in its words and then in ductus’s.</p>
+<p><code class="docutils literal notranslate"><span class="pre">said</span></code> is the service’s label. <code class="docutils literal notranslate"><span class="pre">direction</span></code> is one of
+<a class="reference internal" href="ductus.base.html#ductus.base.DIRECTIONS" title="ductus.base.DIRECTIONS"><code class="xref py py-data docutils literal notranslate"><span class="pre">ductus.base.DIRECTIONS</span></code></a>. <code class="docutils literal notranslate"><span class="pre">band</span></code> is <code class="docutils literal notranslate"><span class="pre">strong</span></code>, <code class="docutils literal notranslate"><span class="pre">moderate</span></code> or <code class="docutils literal notranslate"><span class="pre">weak</span></code>:
+how firmly the service itself put it, never a number. <code class="docutils literal notranslate"><span class="pre">quote</span></code>, <code class="docutils literal notranslate"><span class="pre">start</span></code> and
+<code class="docutils literal notranslate"><span class="pre">end</span></code> may be handed over as the service gave them, wrong or missing: they are
+checked against the text before anything rests on them.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+<dl class="py data">
+<dt class="sig sig-object py" id="ductus.outside.REMOTE_SURFACES">
+<span class="sig-prename descclassname"><span class="pre">ductus.outside.</span></span><span class="sig-name descname"><span class="pre">REMOTE_SURFACES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('mcp',</span> <span class="pre">'http')</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.outside.REMOTE_SURFACES" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.outside.REMOTE_SURFACES'">¶</a></dt>
+<dd><p>Surfaces whose caller is not necessarily the person whose configuration this is.
+Each needs its own entry in <code class="docutils literal notranslate"><span class="pre">allow_from</span></code>.</p>
+</dd></dl>
+<dl class="py class">
+<dt class="sig sig-object py" id="ductus.outside.Request">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ductus.outside.</span></span><span class="sig-name descname"><span class="pre">Request</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">method</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">url</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">body</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">headers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">dict()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">note_left</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">Request.&lt;lambda&gt;&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ductus/outside.html#Request"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.outside.Request" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.outside.Request'">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
+<p>One HTTP request. <code class="docutils literal notranslate"><span class="pre">headers</span></code> stays out of <code class="docutils literal notranslate"><span class="pre">repr</span></code>: the key ends up there.</p>
+<p><code class="docutils literal notranslate"><span class="pre">note_left</span></code> is for the transport to say whether the body has gone out: <code class="docutils literal notranslate"><span class="pre">no</span></code>,
+<code class="docutils literal notranslate"><span class="pre">maybe</span></code> (just before writing it) or <code class="docutils literal notranslate"><span class="pre">yes</span></code> (once written). One that never calls it
+is taken to have sent the text if it returns, and maybe if it does not.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+<dl class="py data">
+<dt class="sig sig-object py" id="ductus.outside.SERVICES">
+<span class="sig-prename descclassname"><span class="pre">ductus.outside.</span></span><span class="sig-name descname"><span class="pre">SERVICES</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" rel="nofollow noopener" title="(in Python v3.15)"><span class="pre">dict</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><span class="pre">str</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#ductus.outside.Service" title="ductus.outside.Service"><span class="pre">Service</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'pangram':</span> <span class="pre">Service(name='pangram',</span> <span class="pre">title='Pangram',</span> <span class="pre">request=&lt;function</span> <span class="pre">_pangram_request&gt;,</span> <span class="pre">read=&lt;function</span> <span class="pre">_pangram_read&gt;,</span> <span class="pre">key_env='PANGRAM_API_KEY',</span> <span class="pre">key_header='x-api-key',</span> <span class="pre">cost_usd=&lt;function</span> <span class="pre">_pangram_cost&gt;,</span> <span class="pre">price="$0.05</span> <span class="pre">per</span> <span class="pre">started</span> <span class="pre">100</span> <span class="pre">words</span> <span class="pre">(vendor's</span> <span class="pre">price</span> <span class="pre">page,</span> <span class="pre">23</span> <span class="pre">Dec</span> <span class="pre">2026)",</span> <span class="pre">keeps='Pangram</span> <span class="pre">stores</span> <span class="pre">submitted</span> <span class="pre">text</span> <span class="pre">in</span> <span class="pre">the</span> <span class="pre">United</span> <span class="pre">States</span> <span class="pre">until</span> <span class="pre">you</span> <span class="pre">ask</span> <span class="pre">for</span> <span class="pre">its</span> <span class="pre">deletion</span> <span class="pre">or</span> <span class="pre">365</span> <span class="pre">days</span> <span class="pre">after</span> <span class="pre">your</span> <span class="pre">license</span> <span class="pre">expires,</span> <span class="pre">whichever</span> <span class="pre">comes</span> <span class="pre">first,</span> <span class="pre">and</span> <span class="pre">says</span> <span class="pre">it</span> <span class="pre">does</span> <span class="pre">not</span> <span class="pre">train</span> <span class="pre">on</span> <span class="pre">it</span> <span class="pre">(its</span> <span class="pre">own</span> <span class="pre">pages,</span> <span class="pre">23</span> <span class="pre">Dec</span> <span class="pre">2026)',</span> <span class="pre">min_words=50,</span> <span class="pre">max_chars=20000,</span> <span class="pre">timeout=60.0)}</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.outside.SERVICES" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.outside.SERVICES'">¶</a></dt>
+<dd><p>Every outside service ductus can ask. Separate from <code class="docutils literal notranslate"><span class="pre">DETECTORS</span></code> so that code which
+runs “all the detectors” can never include one.</p>
+</dd></dl>
+<dl class="py exception">
+<dt class="sig sig-object py" id="ductus.outside.SentThenFailed">
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ductus.outside.</span></span><span class="sig-name descname"><span class="pre">SentThenFailed</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">facts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">error</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ductus/outside.html#SentThenFailed"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.outside.SentThenFailed" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.outside.SentThenFailed'">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">RuntimeError</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
+<p>Something failed after the text had left. The message says so, and to whom.</p>
+<p>Whoever sees the error has no report to read it in, and has still been billed.
+<code class="docutils literal notranslate"><span class="pre">outside</span></code> holds the same facts <code class="docutils literal notranslate"><span class="pre">report.meta["outside"]</span></code> would have.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+<dl class="py class">
+<dt class="sig sig-object py" id="ductus.outside.Service">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ductus.outside.</span></span><span class="sig-name descname"><span class="pre">Service</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">request</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">read</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key_env</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key_header</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cost_usd</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">price</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keeps</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_words</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_chars</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">60.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ductus/outside.html#Service"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.outside.Service" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.outside.Service'">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
+<p>An outside service: how to ask it, and what a user should know before agreeing.</p>
+<p><code class="docutils literal notranslate"><span class="pre">request(text)</span></code> builds the one request that carries the text. <code class="docutils literal notranslate"><span class="pre">read(first,</span> <span class="pre">call,</span>
+<span class="pre">wait)</span></code> turns its parsed JSON answer into an <a class="reference internal" href="#ductus.outside.Answer" title="ductus.outside.Answer"><code class="xref py py-class docutils literal notranslate"><span class="pre">Answer</span></code></a>; <code class="docutils literal notranslate"><span class="pre">call(request)</span></code> makes
+a follow-up request and <code class="docutils literal notranslate"><span class="pre">wait(seconds)</span></code> pauses, both within the time limit, for a
+service that has to be polled.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+<dl class="py exception">
+<dt class="sig sig-object py" id="ductus.outside.ServiceFailed">
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ductus.outside.</span></span><span class="sig-name descname"><span class="pre">ServiceFailed</span></span><a class="reference internal" href="../_modules/ductus/outside.html#ServiceFailed"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.outside.ServiceFailed" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.outside.ServiceFailed'">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#Exception" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Exception</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
+<p>A service did not give a usable answer. The message is safe to show anyone.</p>
+<p>Adapters raise it with their own words, never with the service’s response or a
+transport’s error text, either of which could carry the text or the key.</p>
+</dd></dl>
+<dl class="py data">
+<dt class="sig sig-object py" id="ductus.outside.WEIGHTS">
+<span class="sig-prename descclassname"><span class="pre">ductus.outside.</span></span><span class="sig-name descname"><span class="pre">WEIGHTS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" rel="nofollow noopener" title="(in Python v3.15)"><span class="pre">dict</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" rel="nofollow noopener" title="(in Python v3.15)"><span class="pre">tuple</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><span class="pre">str</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><span class="pre">str</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" rel="nofollow noopener" title="(in Python v3.15)"><span class="pre">float</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{('human',</span> <span class="pre">'moderate'):</span> <span class="pre">0.3,</span> <span class="pre">('human',</span> <span class="pre">'strong'):</span> <span class="pre">0.45,</span> <span class="pre">('machine',</span> <span class="pre">'moderate'):</span> <span class="pre">0.2,</span> <span class="pre">('machine',</span> <span class="pre">'strong'):</span> <span class="pre">0.45,</span> <span class="pre">('neutral',</span> <span class="pre">'moderate'):</span> <span class="pre">0.1,</span> <span class="pre">('neutral',</span> <span class="pre">'strong'):</span> <span class="pre">0.2}</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.outside.WEIGHTS" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.outside.WEIGHTS'">¶</a></dt>
+<dd><p>calling a
+person’s writing a machine’s is the expensive mistake, so a <em>moderate</em> machine label
+weighs less than a moderate human one, and a <code class="docutils literal notranslate"><span class="pre">weak</span></code> one says nothing either way.
+No entry exceeds the model-based detectors’ ceiling (<a class="reference internal" href="ductus.curvature.html#ductus.curvature.BANDS" title="ductus.curvature.BANDS"><code class="xref py py-data docutils literal notranslate"><span class="pre">ductus.curvature.BANDS</span></code></a>):
+an opinion nobody can inspect does not outvote evidence that can be. These are
+judgments, not measurements; nothing here has been fitted.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">(direction,</span> <span class="pre">band)</span> <span class="pre">-&gt;</span> <span class="pre">weight</span></code>. The error costs are explicit and not flat</p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="ductus.outside.called_over">
+<span class="sig-prename descclassname"><span class="pre">ductus.outside.</span></span><span class="sig-name descname"><span class="pre">called_over</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">surface</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ductus/outside.html#called_over"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.outside.called_over" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.outside.called_over'">¶</a></dt>
+<dd><p>Decorate a verb so that calls to it are known to come through <code class="docutils literal notranslate"><span class="pre">surface</span></code>.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">called_over</span><span class="p">(</span><span class="s2">"mcp"</span><span class="p">)(</span><span class="n">current_surface</span><span class="p">)()</span>
+</span><span id="line-2"><span class="go">'mcp'</span>
+</span><span id="line-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">current_surface</span><span class="p">()</span>
+</span><span id="line-4"><span class="go">'python'</span>
+</span></code></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[[<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[<a class="reference external" href="https://docs.python.org/3/builtins/constants.html#Ellipsis" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>]], <a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[<a class="reference external" href="https://docs.python.org/3/builtins/constants.html#Ellipsis" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="ductus.outside.calling_from">
+<span class="sig-prename descclassname"><span class="pre">ductus.outside.</span></span><span class="sig-name descname"><span class="pre">calling_from</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">surface</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ductus/outside.html#calling_from"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.outside.calling_from" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.outside.calling_from'">¶</a></dt>
+<dd><p>Declare the surface for everything called inside the block.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[<span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="ductus.outside.missing_for">
+<span class="sig-prename descclassname"><span class="pre">ductus.outside.</span></span><span class="sig-name descname"><span class="pre">missing_for</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">service</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">surface</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ductus/outside.html#missing_for"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.outside.missing_for" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.outside.missing_for'">¶</a></dt>
+<dd><p>What still stands between a call from <code class="docutils literal notranslate"><span class="pre">surface</span></code> and sending text. Empty: nothing.</p>
+<p>This is the whole permission rule. Naming the service is the caller’s half and is
+already done by the time anything calls this; the rest is the user’s.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="ductus.outside.outside_detector">
+<span class="sig-prename descclassname"><span class="pre">ductus.outside.</span></span><span class="sig-name descname"><span class="pre">outside_detector</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">service</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">transport</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clock</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;built-in</span> <span class="pre">function</span> <span class="pre">monotonic&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sleep</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;built-in</span> <span class="pre">function</span> <span class="pre">sleep&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ductus/outside.html#outside_detector"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.outside.outside_detector" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.outside.outside_detector'">¶</a></dt>
+<dd><p>A detector, <code class="docutils literal notranslate"><span class="pre">(text,</span> <span class="pre">span)</span> <span class="pre">-&gt;</span> <span class="pre">Iterator[Signal]</span></code>, that asks <code class="docutils literal notranslate"><span class="pre">service</span></code>.</p>
+<p>Raises <a class="reference internal" href="#ductus.outside.OutsideRefused" title="ductus.outside.OutsideRefused"><code class="xref py py-class docutils literal notranslate"><span class="pre">OutsideRefused</span></code></a>, saying what to do, unless <a class="reference internal" href="#ductus.outside.missing_for" title="ductus.outside.missing_for"><code class="xref py py-func docutils literal notranslate"><span class="pre">missing_for()</span></code></a> finds
+nothing missing. There is no argument that grants permission: only the user’s file
+does, and it is read again just before each text is sent, so switching the service
+off also stops a detector that already exists.</p>
+<p>Each text is sent once, however many spans are asked about and in whatever order. A
+service that fails yields no signals and never raises, so the rest of the reading
+stands. <code class="docutils literal notranslate"><span class="pre">detector.disclosure(text)</span></code> says what was sent and what came of it, and
+<a class="reference internal" href="ductus.html#ductus.gauge" title="ductus.gauge"><code class="xref py py-func docutils literal notranslate"><span class="pre">ductus.gauge()</span></code></a> puts that in <code class="docutils literal notranslate"><span class="pre">report.meta["outside"]</span></code>; its <code class="docutils literal notranslate"><span class="pre">text_left</span></code> is
+<code class="docutils literal notranslate"><span class="pre">yes</span></code>, <code class="docutils literal notranslate"><span class="pre">no</span></code>, or <code class="docutils literal notranslate"><span class="pre">maybe</span></code> when the connection broke while the text was going out.</p>
+<p><code class="docutils literal notranslate"><span class="pre">transport(request,</span> <span class="pre">timeout)</span></code> returns the parsed JSON (default
+<code class="xref py py-func docutils literal notranslate"><span class="pre">http_transport()</span></code>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>, <a class="reference internal" href="ductus.base.html#ductus.base.Span" title="ductus.base.Span"><code class="xref py py-class docutils literal notranslate"><span class="pre">Span</span></code></a>], <a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[<a class="reference internal" href="ductus.base.html#ductus.base.Signal" title="ductus.base.Signal"><code class="xref py py-class docutils literal notranslate"><span class="pre">Signal</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="ductus.outside.preview">
+<span class="sig-prename descclassname"><span class="pre">ductus.outside.</span></span><span class="sig-name descname"><span class="pre">preview</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">service</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">text</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">surface</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ductus/outside.html#preview"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.outside.preview" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.outside.preview'">¶</a></dt>
+<dd><p>Exactly what would be sent, to where, and the estimated cost. Sends nothing.</p>
+<p><code class="docutils literal notranslate"><span class="pre">missing</span></code> lists what still stops it: permission, a key, or the size of the text.
+The request is built by the function the real call uses.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">p</span> <span class="o">=</span> <span class="n">preview</span><span class="p">(</span><span class="s2">"pangram"</span><span class="p">,</span> <span class="s2">"word "</span> <span class="o">*</span> <span class="mi">120</span><span class="p">)</span>
+</span><span id="line-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">p</span><span class="p">[</span><span class="s2">"sent"</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="s2">"url"</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="s2">"estimated_cost_usd"</span><span class="p">]</span>
+</span><span id="line-3"><span class="go">(False, 'https://text.external-api.pangram.com/task', 0.1)</span>
+</span></code></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+</section>
+</div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
+<div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
+<ul>
+<li><a :data-current="activeSection === '#ductus.outside.Answer'" class="reference internal" href="#ductus.outside.Answer"><code class="docutils literal notranslate"><span class="pre">Answer</span></code></a></li>
+<li><a :data-current="activeSection === '#ductus.outside.CONFIG_SHOWN'" class="reference internal" href="#ductus.outside.CONFIG_SHOWN"><code class="docutils literal notranslate"><span class="pre">CONFIG_SHOWN</span></code></a></li>
+<li><a :data-current="activeSection === '#ductus.outside.OutsideRefused'" class="reference internal" href="#ductus.outside.OutsideRefused"><code class="docutils literal notranslate"><span class="pre">OutsideRefused</span></code></a></li>
+<li><a :data-current="activeSection === '#ductus.outside.Passage'" class="reference internal" href="#ductus.outside.Passage"><code class="docutils literal notranslate"><span class="pre">Passage</span></code></a></li>
+<li><a :data-current="activeSection === '#ductus.outside.REMOTE_SURFACES'" class="reference internal" href="#ductus.outside.REMOTE_SURFACES"><code class="docutils literal notranslate"><span class="pre">REMOTE_SURFACES</span></code></a></li>
+<li><a :data-current="activeSection === '#ductus.outside.Request'" class="reference internal" href="#ductus.outside.Request"><code class="docutils literal notranslate"><span class="pre">Request</span></code></a></li>
+<li><a :data-current="activeSection === '#ductus.outside.SERVICES'" class="reference internal" href="#ductus.outside.SERVICES"><code class="docutils literal notranslate"><span class="pre">SERVICES</span></code></a></li>
+<li><a :data-current="activeSection === '#ductus.outside.SentThenFailed'" class="reference internal" href="#ductus.outside.SentThenFailed"><code class="docutils literal notranslate"><span class="pre">SentThenFailed</span></code></a></li>
+<li><a :data-current="activeSection === '#ductus.outside.Service'" class="reference internal" href="#ductus.outside.Service"><code class="docutils literal notranslate"><span class="pre">Service</span></code></a></li>
+<li><a :data-current="activeSection === '#ductus.outside.ServiceFailed'" class="reference internal" href="#ductus.outside.ServiceFailed"><code class="docutils literal notranslate"><span class="pre">ServiceFailed</span></code></a></li>
+<li><a :data-current="activeSection === '#ductus.outside.WEIGHTS'" class="reference internal" href="#ductus.outside.WEIGHTS"><code class="docutils literal notranslate"><span class="pre">WEIGHTS</span></code></a></li>
+<li><a :data-current="activeSection === '#ductus.outside.called_over'" class="reference internal" href="#ductus.outside.called_over"><code class="docutils literal notranslate"><span class="pre">called_over()</span></code></a></li>
+<li><a :data-current="activeSection === '#ductus.outside.calling_from'" class="reference internal" href="#ductus.outside.calling_from"><code class="docutils literal notranslate"><span class="pre">calling_from()</span></code></a></li>
+<li><a :data-current="activeSection === '#ductus.outside.missing_for'" class="reference internal" href="#ductus.outside.missing_for"><code class="docutils literal notranslate"><span class="pre">missing_for()</span></code></a></li>
+<li><a :data-current="activeSection === '#ductus.outside.outside_detector'" class="reference internal" href="#ductus.outside.outside_detector"><code class="docutils literal notranslate"><span class="pre">outside_detector()</span></code></a></li>
+<li><a :data-current="activeSection === '#ductus.outside.preview'" class="reference internal" href="#ductus.outside.preview"><code class="docutils literal notranslate"><span class="pre">preview()</span></code></a></li>
+</ul>
+</div>
+</aside>
+</main>
+</div>
+</div><footer class="py-6 border-t border-border md:py-0">
+<div class="container flex flex-col items-center justify-between gap-4 md:h-24 md:flex-row">
+<div class="flex flex-col items-center gap-4 px-8 md:flex-row md:gap-2 md:px-0">
+<p class="text-sm leading-loose text-center text-muted-foreground md:text-left"></p>
+</div>
+</div>
+</footer>
+</div>
+<script src="../_static/documentation_options.js?v=6a9d8632"></script>
+<script src="../_static/doctools.js?v=fd6eb6e6"></script>
+<script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+<script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+<script src="../_static/copybutton.js?v=fd10adb8"></script>
+<script defer="defer" src="../_static/theme.js?v=49cc6205"></script>
+</body>
+</html>

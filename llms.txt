@@ -2,28 +2,29 @@
 
 > Gauge which parts of a text read as machine-written, and why, with the evidence anchored to exact characters
 
-
 ## Pages
 
 - [ductus](index.html.md): Gauge which parts of a text read as machine-written, and say why — with every finding anchored to th...
-- [API reference](api.html.md): | &#96;ductus&#96;   | ductus -- gauge which parts of a text read as machine-written, and why.   |
+- [API reference](api.html.md): | ductus | ductus -- gauge which parts of a text read as machine-written, and why. |
 - [ductus](_autosummary/ductus.html.md): ductus – gauge which parts of a text read as machine-written, and why.
 - [ductus.base](_autosummary/ductus.base.html.md): The data model: where a finding lives, what it claims, and how much it weighs.
-- [ductus.consensus](_autosummary/ductus.consensus.html.md): Several close readers, and the sentences at least &#96;k&#96; of them agree on.
+- [ductus.consensus](_autosummary/ductus.consensus.html.md): Several close readers, and the sentences at least k of them agree on.
 - [ductus.core](_autosummary/ductus.core.html.md): The core: stream segments, or take the whole report. Everything else is a surface.
-- [ductus.curvature](_autosummary/ductus.curvature.html.md): Model-based detectors – the &#96;&#91;local&#93;&#96; extra. Two more functions of the same shape.
+- [ductus.curvature](_autosummary/ductus.curvature.html.md): Model-based detectors – the &#91;local&#93; extra. Two more functions of the same shape.
 - [ductus.data](_autosummary/ductus.data.html.md): Bundled non-code data: the tells catalogue, agent skills, and the reader subagent.
-- [ductus.detect](_autosummary/ductus.detect.html.md): The detectors – the &#96;detectors=&#96; seam. Each one turns a span into evidence.
+- [ductus.detect](_autosummary/ductus.detect.html.md): The detectors – the detectors= seam. Each one turns a span into evidence.
 - [ductus.http](_autosummary/ductus.http.html.md): The HTTP surface: the same verbs the CLI dispatches, served over HTTP.
 - [ductus.limits](_autosummary/ductus.limits.html.md): The measured limits of the shipped defaults: the one place their numbers live.
 - [ductus.mcp](_autosummary/ductus.mcp.html.md): The MCP surface: the same verbs the CLI dispatches, emitted as MCP tools.
+- [ductus.outside](_autosummary/ductus.outside.html.md): Outside AI-text detection services: off by default, and never on by accident.
 - [ductus.render](_autosummary/ductus.render.html.md): Turning a report into something a person reads: JSON, Markdown, or HTML.
-- [ductus.score](_autosummary/ductus.score.html.md): Turning evidence into a lean – the &#96;aggregate=&#96; seam.
-- [ductus.segment](_autosummary/ductus.segment.html.md): Cutting a text into the units that get scored – the &#96;segmenter=&#96; seam.
+- [ductus.score](_autosummary/ductus.score.html.md): Turning evidence into a lean – the aggregate= seam.
+- [ductus.segment](_autosummary/ductus.segment.html.md): Cutting a text into the units that get scored – the segmenter= seam.
 - [ductus.tells](_autosummary/ductus.tells.html.md): The tells catalogue: named regular-expression patterns, tiered by confidence.
 - [ductus.tools](_autosummary/ductus.tools.html.md): The verb SSOT: plain functions, JSON-ready in, JSON-ready out.
-- [For AI agents](ai-agents.html.md): &#96;ductus&#96; ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-05 17:11 UTC&#42;&#42; from commit &lt;a href="https://github.com/add...
+- [ductus.wire](_autosummary/ductus.wire.html.md): One HTTPS request that stops when it is told to: the default transport of
+- [For AI agents](ai-agents.html.md): ductus ships artifacts for coding agents alongside its code. This page lists
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-23 13:54 UTC from commit 8d45498 on branch main, for ductus ...
 
 ## Optional
 

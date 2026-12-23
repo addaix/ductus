@@ -122,7 +122,7 @@ Whether `other` falls entirely inside this span.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-#### *classmethod* of(text, start, end, , level='segment')
+#### *classmethod* of(text, start, end, `*`, level='segment')
 
 Build a span over `text`, capturing its re-anchoring context.
 

@@ -1,0 +1,42 @@
+ductus.outside
+==============
+
+.. automodule:: ductus.outside
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      REMOTE_SURFACES
+      CONFIG_SHOWN
+      SERVICES
+      WEIGHTS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      called_over
+      calling_from
+      missing_for
+      outside_detector
+      preview
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Answer
+      Passage
+      Request
+      Service
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      OutsideRefused
+      SentThenFailed
+      ServiceFailed
+   

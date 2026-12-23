@@ -93,11 +93,13 @@
 <li class="toctree-l3"><a class="reference internal" href="ductus.http.html">ductus.http</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.limits.html">ductus.limits</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.mcp.html">ductus.mcp</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.outside.html">ductus.outside</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.render.html">ductus.render</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.score.html">ductus.score</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.segment.html">ductus.segment</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.tells.html">ductus.tells</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.tools.html">ductus.tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.wire.html">ductus.wire</a></li>
 </ul>
 </li>
 </ul>
@@ -422,6 +424,10 @@ length-normalised by construction. <code class="docutils literal notranslate"><s
 the argument and what it cost.</p>
 <p>The segments themselves are untouched by this, and remain the better evidence: a
 flagged sentence says much more than a flagged document.</p>
+<p><strong>An outside service never counts in the document verdict</strong> (<a class="reference internal" href="ductus.outside.html#module-ductus.outside" title="ductus.outside"><code class="xref py py-mod docutils literal notranslate"><span class="pre">ductus.outside</span></code></a>).
+Its signals show, and weigh in the segments they are about, but one label over a whole
+text would otherwise decide the verdict alone, and how often such a service is wrong
+has not been measured here. The verdict is what this package’s own evidence says.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">r</span> <span class="o">=</span> <span class="n">gauge</span><span class="p">(</span><span class="s2">"It is important to note that this is a robust tapestry."</span><span class="p">)</span>
 </span><span id="line-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">r</span><span class="o">.</span><span class="n">document</span><span class="o">.</span><span class="n">lean</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">r</span><span class="o">.</span><span class="n">n_chars</span> <span class="o">==</span> <span class="mi">55</span>
 </span><span id="line-3"><span class="go">True</span>
@@ -439,6 +445,9 @@ flagged sentence says much more than a flagged document.</p>
 <dt class="sig sig-object py" id="ductus.iter_segments">
 <span class="sig-prename descclassname"><span class="pre">ductus.</span></span><span class="sig-name descname"><span class="pre">iter_segments</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">segmenter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'paragraph'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">detectors</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">aggregate</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">density_aggregate&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extra_signals</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ductus/core.html#iter_segments"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.iter_segments" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.iter_segments'">¶</a></dt>
 <dd><p>Yield one scored segment at a time.</p>
+<p>With an outside service among the <code class="docutils literal notranslate"><span class="pre">detectors</span></code>, everything is read first and the
+segments follow. There is no report here to say that the text was sent, so a warning
+says it, whether or not the service answered.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">segs</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">iter_segments</span><span class="p">(</span><span class="s2">"Let's delve in.</span><span class="se">\n\n</span><span class="s2">Sent it Friday."</span><span class="p">))</span>
 </span><span id="line-2"><span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">segs</span><span class="p">),</span> <span class="n">segs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">label</span>
 </span><span id="line-3"><span class="go">(2, 'leans-machine')</span>
@@ -565,20 +574,26 @@ larger document gets offsets into the document.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="ductus.mcp.html#module-ductus.mcp" title="ductus.mcp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mcp</span></code></a></p></td>
 <td><p>The MCP surface: the same verbs the CLI dispatches, emitted as MCP tools.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="ductus.render.html#module-ductus.render" title="ductus.render"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="ductus.outside.html#module-ductus.outside" title="ductus.outside"><code class="xref py py-obj docutils literal notranslate"><span class="pre">outside</span></code></a></p></td>
+<td><p>Outside AI-text detection services: off by default, and never on by accident.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="ductus.render.html#module-ductus.render" title="ductus.render"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render</span></code></a></p></td>
 <td><p>Turning a report into something a person reads: JSON, Markdown, or HTML.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="ductus.score.html#module-ductus.score" title="ductus.score"><code class="xref py py-obj docutils literal notranslate"><span class="pre">score</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="ductus.score.html#module-ductus.score" title="ductus.score"><code class="xref py py-obj docutils literal notranslate"><span class="pre">score</span></code></a></p></td>
 <td><p>Turning evidence into a lean -- the <code class="docutils literal notranslate"><span class="pre">aggregate=</span></code> seam.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="ductus.segment.html#module-ductus.segment" title="ductus.segment"><code class="xref py py-obj docutils literal notranslate"><span class="pre">segment</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="ductus.segment.html#module-ductus.segment" title="ductus.segment"><code class="xref py py-obj docutils literal notranslate"><span class="pre">segment</span></code></a></p></td>
 <td><p>Cutting a text into the units that get scored -- the <code class="docutils literal notranslate"><span class="pre">segmenter=</span></code> seam.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="ductus.tells.html#module-ductus.tells" title="ductus.tells"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tells</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="ductus.tells.html#module-ductus.tells" title="ductus.tells"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tells</span></code></a></p></td>
 <td><p>The tells catalogue: named regular-expression patterns, tiered by confidence.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="ductus.tools.html#module-ductus.tools" title="ductus.tools"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tools</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="ductus.tools.html#module-ductus.tools" title="ductus.tools"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tools</span></code></a></p></td>
 <td><p>The verb SSOT: plain functions, JSON-ready in, JSON-ready out.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="ductus.wire.html#module-ductus.wire" title="ductus.wire"><code class="xref py py-obj docutils literal notranslate"><span class="pre">wire</span></code></a></p></td>
+<td><p>One HTTPS request that stops when it is told to: the default transport of <a class="reference internal" href="ductus.outside.html#module-ductus.outside" title="ductus.outside"><code class="xref py py-mod docutils literal notranslate"><span class="pre">ductus.outside</span></code></a>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -628,7 +643,7 @@ larger document gets offsets into the document.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=5d650c58"></script>
+<script src="../_static/documentation_options.js?v=6a9d8632"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

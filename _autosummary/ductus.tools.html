@@ -35,7 +35,7 @@
 <link href="../_static/epythet.css?v=f7dd8900" rel="stylesheet" type="text/css"/>
 <link href="../search.html" rel="search" title="Search"/>
 <link href="../genindex.html" rel="index" title="Index"/>
-<link href="../ai-agents.html" rel="next" title="For AI agents"/>
+<link href="ductus.wire.html" rel="next" title="ductus.wire"/>
 <link href="ductus.tells.html" rel="prev" title="ductus.tells"/>
 </head>
 <body :class="{ 'overflow-hidden': showSidebar }" class="min-h-screen font-sans antialiased bg-background text-foreground" x-data="{ showSidebar: false, showScrollTop: false }">
@@ -93,11 +93,13 @@
 <li class="toctree-l3"><a class="reference internal" href="ductus.http.html">ductus.http</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.limits.html">ductus.limits</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.mcp.html">ductus.mcp</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.outside.html">ductus.outside</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.render.html">ductus.render</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.score.html">ductus.score</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.segment.html">ductus.segment</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.tells.html">ductus.tells</a></li>
 <li class="toctree-l3 current"><a class="current reference internal" href="#">ductus.tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.wire.html">ductus.wire</a></li>
 </ul>
 </li>
 </ul>
@@ -135,6 +137,10 @@ an MCP server or an HTTP request is – <code class="docutils literal notranslat
 <code class="docutils literal notranslate"><span class="pre">py2mcp.mk_mcp_from_refs(['ductus.tools:gauge',</span> <span class="pre">...])</span></code> would expose the same
 functions as MCP tools, and <code class="docutils literal notranslate"><span class="pre">qh.mk_app</span></code> would serve them over HTTP, all from
 this one list. Adding a surface never means writing a second implementation.</p>
+<p>A surface does have to say what it is, by wrapping the verbs in
+<a class="reference internal" href="ductus.outside.html#ductus.outside.called_over" title="ductus.outside.called_over"><code class="xref py py-func docutils literal notranslate"><span class="pre">ductus.outside.called_over()</span></code></a>; <code class="docutils literal notranslate"><span class="pre">__main__</span></code>, <a class="reference internal" href="ductus.mcp.html#module-ductus.mcp" title="ductus.mcp"><code class="xref py py-mod docutils literal notranslate"><span class="pre">ductus.mcp</span></code></a> and
+<a class="reference internal" href="ductus.http.html#module-ductus.http" title="ductus.http"><code class="xref py py-mod docutils literal notranslate"><span class="pre">ductus.http</span></code></a> do. One that does not still works, except that no outside service can
+be used through it.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">out</span> <span class="o">=</span> <span class="n">gauge</span><span class="p">(</span><span class="s2">"Great question! Let's delve in."</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"json"</span><span class="p">)</span>
 </span><span id="line-2"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">json</span><span class="p">;</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">out</span><span class="p">)[</span><span class="s2">"document"</span><span class="p">][</span><span class="s2">"label"</span><span class="p">]</span>
 </span><span id="line-3"><span class="go">'leans-machine'</span>
@@ -172,6 +178,9 @@ measure on reference texts, and <code class="docutils literal notranslate"><span
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#ductus.tools.tells" title="ductus.tools.tells"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tells</span></code></a>(*[, tier])</p></td>
 <td><p>The tells catalogue, optionally filtered to one tier (E, W or S).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#ductus.tools.would_send" title="ductus.tools.would_send"><code class="xref py py-obj docutils literal notranslate"><span class="pre">would_send</span></code></a>(source, service)</p></td>
+<td><p>Show exactly what an outside service would be sent, and the cost.</p></td>
 </tr>
 </tbody>
 </table>
@@ -215,9 +224,12 @@ refuses; it is for the CLI, a local MCP host, and the library.</p>
 <dd><p>Gauge how machine-written a text reads, and render the result.</p>
 <p><code class="docutils literal notranslate"><span class="pre">source</span></code> is a file path, a literal string, or <code class="docutils literal notranslate"><span class="pre">-</span></code> for stdin.
 <code class="docutils literal notranslate"><span class="pre">format</span></code> is one of markdown, json, html. <code class="docutils literal notranslate"><span class="pre">detectors</span></code> is a comma-separated
-subset of the available detectors. <code class="docutils literal notranslate"><span class="pre">title</span></code> overrides the heading of the
-markdown and html renderings (each has its own default). <code class="docutils literal notranslate"><span class="pre">judgments</span></code> is a path to a JSON file of
-an agent’s own readings, folded in alongside the deterministic ones. With
+subset of the available detectors, where <code class="docutils literal notranslate"><span class="pre">default</span></code> stands for the default ones.
+Naming an outside service (<code class="docutils literal notranslate"><span class="pre">default,pangram</span></code>) sends the whole text to that company;
+it is refused unless the user has switched the service on in their own configuration,
+and <a class="reference internal" href="#ductus.tools.would_send" title="ductus.tools.would_send"><code class="xref py py-func docutils literal notranslate"><span class="pre">would_send()</span></code></a> shows what would go. <code class="docutils literal notranslate"><span class="pre">title</span></code> overrides the heading of the
+markdown and html renderings (each has its own default). <code class="docutils literal notranslate"><span class="pre">judgments</span></code> is a path to a
+JSON file of an agent’s own readings, folded in alongside the deterministic ones. With
 <code class="docutils literal notranslate"><span class="pre">out</span></code>, the result is written there and a one-line summary is returned.</p>
 <p>Give <code class="docutils literal notranslate"><span class="pre">judgments</span></code> several times – one file per independent reader – and what is
 folded in is no longer each reader’s flags but the sentences at least <code class="docutils literal notranslate"><span class="pre">k</span></code> readers
@@ -318,6 +330,25 @@ knowing anything about <code class="docutils literal notranslate"><span class="p
 </dd>
 </dl>
 </dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="ductus.tools.would_send">
+<span class="sig-prename descclassname"><span class="pre">ductus.tools.</span></span><span class="sig-name descname"><span class="pre">would_send</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">service</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ductus/tools.html#would_send"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.tools.would_send" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.tools.would_send'">¶</a></dt>
+<dd><p>Show exactly what an outside service would be sent, and the cost. Sends nothing.</p>
+<p><code class="docutils literal notranslate"><span class="pre">source</span></code> is a file path, a literal string, or <code class="docutils literal notranslate"><span class="pre">-</span></code> for stdin, as in <a class="reference internal" href="#ductus.tools.gauge" title="ductus.tools.gauge"><code class="xref py py-func docutils literal notranslate"><span class="pre">gauge()</span></code></a>.
+<code class="docutils literal notranslate"><span class="pre">service</span></code> is the outside service to ask about, for example <code class="docutils literal notranslate"><span class="pre">pangram</span></code>. The answer
+has the address, the whole request body, the word count, the estimated cost, what the
+service keeps, and <code class="docutils literal notranslate"><span class="pre">missing</span></code>: whatever still stops the text from being sent.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">shown</span> <span class="o">=</span> <span class="n">would_send</span><span class="p">(</span><span class="s2">"word "</span> <span class="o">*</span> <span class="mi">120</span><span class="p">,</span> <span class="s2">"pangram"</span><span class="p">)</span>
+</span><span id="line-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">shown</span><span class="p">[</span><span class="s2">"sent"</span><span class="p">],</span> <span class="n">shown</span><span class="p">[</span><span class="s2">"n_words"</span><span class="p">],</span> <span class="n">shown</span><span class="p">[</span><span class="s2">"estimated_cost_usd"</span><span class="p">]</span>
+</span><span id="line-3"><span class="go">(False, 120, 0.1)</span>
+</span></code></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
 </section>
 </div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
@@ -330,6 +361,7 @@ knowing anything about <code class="docutils literal notranslate"><span class="p
 <li><a :data-current="activeSection === '#ductus.tools.install_skills'" class="reference internal" href="#ductus.tools.install_skills"><code class="docutils literal notranslate"><span class="pre">install_skills()</span></code></a></li>
 <li><a :data-current="activeSection === '#ductus.tools.segmenters'" class="reference internal" href="#ductus.tools.segmenters"><code class="docutils literal notranslate"><span class="pre">segmenters()</span></code></a></li>
 <li><a :data-current="activeSection === '#ductus.tools.tells'" class="reference internal" href="#ductus.tools.tells"><code class="docutils literal notranslate"><span class="pre">tells()</span></code></a></li>
+<li><a :data-current="activeSection === '#ductus.tools.would_send'" class="reference internal" href="#ductus.tools.would_send"><code class="docutils literal notranslate"><span class="pre">would_send()</span></code></a></li>
 </ul>
 </div>
 </aside>
@@ -343,7 +375,7 @@ knowing anything about <code class="docutils literal notranslate"><span class="p
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=5d650c58"></script>
+<script src="../_static/documentation_options.js?v=6a9d8632"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

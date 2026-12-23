@@ -93,11 +93,13 @@
 <li class="toctree-l3"><a class="reference internal" href="ductus.http.html">ductus.http</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.limits.html">ductus.limits</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.mcp.html">ductus.mcp</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.outside.html">ductus.outside</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.render.html">ductus.render</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.score.html">ductus.score</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.segment.html">ductus.segment</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.tells.html">ductus.tells</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.tools.html">ductus.tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.wire.html">ductus.wire</a></li>
 </ul>
 </li>
 </ul>
@@ -163,9 +165,13 @@ them – on human-written text the length-blind scorer’s false-accusation rate
 </tr>
 </tbody>
 </table>
-<p><code class="docutils literal notranslate"><span class="pre">extra_signals=</span></code> is not a seam but an input: evidence produced elsewhere –
-by an agent reading the text, by a vendor API – attached to the segment that
-contains it. It is how the shipped skills feed a model’s reading back in.</p>
+<p><code class="docutils literal notranslate"><span class="pre">extra_signals=</span></code> is not a seam but an input: evidence produced elsewhere,
+such as an agent’s reading of the text, attached to the segment that contains it. It is
+how the shipped skills feed a model’s reading back in.</p>
+<p>A detector that asks an outside service (<a class="reference internal" href="ductus.outside.html#module-ductus.outside" title="ductus.outside"><code class="xref py py-mod docutils literal notranslate"><span class="pre">ductus.outside</span></code></a>) also has something to
+disclose: what left the machine, and what came of it. <a class="reference internal" href="#ductus.core.gauge" title="ductus.core.gauge"><code class="xref py py-func docutils literal notranslate"><span class="pre">gauge()</span></code></a> puts that in
+<code class="docutils literal notranslate"><span class="pre">report.meta["outside"]</span></code>. <a class="reference internal" href="#ductus.core.iter_segments" title="ductus.core.iter_segments"><code class="xref py py-func docutils literal notranslate"><span class="pre">iter_segments()</span></code></a> has no report to put it in, so it warns
+when a service it was asked for by name gave no answer.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">report</span> <span class="o">=</span> <span class="n">gauge</span><span class="p">(</span><span class="s2">"Great question! Let's delve into this robust tapestry."</span><span class="p">)</span>
 </span><span id="line-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">report</span><span class="o">.</span><span class="n">document</span><span class="o">.</span><span class="n">label</span>
 </span><span id="line-3"><span class="go">'leans-machine'</span>
@@ -199,6 +205,10 @@ length-normalised by construction. <code class="docutils literal notranslate"><s
 the argument and what it cost.</p>
 <p>The segments themselves are untouched by this, and remain the better evidence: a
 flagged sentence says much more than a flagged document.</p>
+<p><strong>An outside service never counts in the document verdict</strong> (<a class="reference internal" href="ductus.outside.html#module-ductus.outside" title="ductus.outside"><code class="xref py py-mod docutils literal notranslate"><span class="pre">ductus.outside</span></code></a>).
+Its signals show, and weigh in the segments they are about, but one label over a whole
+text would otherwise decide the verdict alone, and how often such a service is wrong
+has not been measured here. The verdict is what this package’s own evidence says.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">r</span> <span class="o">=</span> <span class="n">gauge</span><span class="p">(</span><span class="s2">"It is important to note that this is a robust tapestry."</span><span class="p">)</span>
 </span><span id="line-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">r</span><span class="o">.</span><span class="n">document</span><span class="o">.</span><span class="n">lean</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">r</span><span class="o">.</span><span class="n">n_chars</span> <span class="o">==</span> <span class="mi">55</span>
 </span><span id="line-3"><span class="go">True</span>
@@ -216,6 +226,9 @@ flagged sentence says much more than a flagged document.</p>
 <dt class="sig sig-object py" id="ductus.core.iter_segments">
 <span class="sig-prename descclassname"><span class="pre">ductus.core.</span></span><span class="sig-name descname"><span class="pre">iter_segments</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">segmenter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'paragraph'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">detectors</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">aggregate</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">density_aggregate&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extra_signals</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ductus/core.html#iter_segments"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.core.iter_segments" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.core.iter_segments'">¶</a></dt>
 <dd><p>Yield one scored segment at a time.</p>
+<p>With an outside service among the <code class="docutils literal notranslate"><span class="pre">detectors</span></code>, everything is read first and the
+segments follow. There is no report here to say that the text was sent, so a warning
+says it, whether or not the service answered.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">segs</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">iter_segments</span><span class="p">(</span><span class="s2">"Let's delve in.</span><span class="se">\n\n</span><span class="s2">Sent it Friday."</span><span class="p">))</span>
 </span><span id="line-2"><span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">segs</span><span class="p">),</span> <span class="n">segs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">label</span>
 </span><span id="line-3"><span class="go">(2, 'leans-machine')</span>
@@ -246,7 +259,7 @@ flagged sentence says much more than a flagged document.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=5d650c58"></script>
+<script src="../_static/documentation_options.js?v=6a9d8632"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

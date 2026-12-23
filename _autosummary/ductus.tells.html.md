@@ -94,7 +94,7 @@ weight changes this package only – `acquaint` reads `tier` and never
 `weight`. Changing a tier is a two-package decision; see
 `misc/docs/document-verdict-decision.md`.
 
-### ductus.tells.iter_tell_matches(text, , rules=None, tiers=None, offset=0)
+### ductus.tells.iter_tell_matches(text, `*`, rules=None, tiers=None, offset=0)
 
 Every catalogue hit in `text`, in document order.
 

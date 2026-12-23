@@ -44,8 +44,10 @@
    http
    limits
    mcp
+   outside
    render
    score
    segment
    tells
    tools
+   wire

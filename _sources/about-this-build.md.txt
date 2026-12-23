@@ -5,19 +5,17 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-05 17:11 UTC** from commit <a href="https://github.com/addaix/ductus/commit/2cf38a7d0f6ea5ecced2c153dbdeaeb97367e91e"><code>2cf38a7</code></a> on branch <code>main</code>, for **ductus 0.0.25** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-23 13:54 UTC** from commit <a href="https://github.com/addaix/ductus/commit/8d45498058af772b3435b08561a1aea7819c0fb8"><code>8d45498</code></a> on branch <code>main</code>, for **ductus 0.0.26** (from <code>pyproject.toml</code>).
 
-:::{warning}
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.25) is behind the latest release on PyPI (0.0.26): `pip install ductus` gives newer code than these docs describe.
+:::{note}
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 :::
 
 ## Source
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/addaix/ductus/commit/2cf38a7d0f6ea5ecced2c153dbdeaeb97367e91e"><code>2cf38a7d0f6ea5ecced2c153dbdeaeb97367e91e</code></a> |
+| Commit | <a href="https://github.com/addaix/ductus/commit/8d45498058af772b3435b08561a1aea7819c0fb8"><code>8d45498058af772b3435b08561a1aea7819c0fb8</code></a> |
 | Branch | <code>main</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -28,9 +26,9 @@ The documentation and the package may be misaligned:
 | | |
 |---|---|
 | Repository | <code>addaix/ductus</code> |
-| Run | <a href="https://github.com/addaix/ductus/actions/runs/47546260712">47546260712</a> |
+| Run | <a href="https://github.com/addaix/ductus/actions/runs/51348663160">51348663160</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>2cf38a7d0f6ea5ecced2c153dbdeaeb97367e91e</code> (in the history of the built commit) |
+| Event commit | <code>8d45498058af772b3435b08561a1aea7819c0fb8</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -55,13 +53,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/ductus/0.0.26/">0.0.26</a>, newer than the documented version (0.0.25).
+Latest release: <a href="https://pypi.org/project/ductus/0.0.26/">0.0.26</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/ductus && cd ductus
-git checkout 2cf38a7d0f6ea5ecced2c153dbdeaeb97367e91e
+git checkout 8d45498058af772b3435b08561a1aea7819c0fb8
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

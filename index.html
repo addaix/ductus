@@ -92,11 +92,13 @@
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/ductus.http.html">ductus.http</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/ductus.limits.html">ductus.limits</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/ductus.mcp.html">ductus.mcp</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/ductus.outside.html">ductus.outside</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/ductus.render.html">ductus.render</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/ductus.score.html">ductus.score</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/ductus.segment.html">ductus.segment</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/ductus.tells.html">ductus.tells</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/ductus.tools.html">ductus.tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/ductus.wire.html">ductus.wire</a></li>
 </ul>
 </li>
 </ul>
@@ -181,7 +183,7 @@
 </section>
 <section id="what-it-looks-at">
 <h2>What it looks at<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#what-it-looks-at" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#what-it-looks-at'">¶</a></h2>
-<p>Four detectors ship, all deterministic, all free, none needing a model or a key.</p>
+<p>Four detectors run by default, all deterministic, all free, none needing a model or a key, and none sending the text anywhere.</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Detector</p></th>
@@ -237,12 +239,96 @@
 <p>Do not assume a bigger proxy model is an upgrade. A stronger Binoculars pair was measured, found more machine text on both fixtures, and <strong>nearly doubled its false accusations on human writing</strong> — so the defaults stayed where they were. If you change <code class="docutils literal notranslate"><span class="pre">model=</span></code>, <code class="docutils literal notranslate"><span class="pre">observer=</span></code> or <code class="docutils literal notranslate"><span class="pre">performer=</span></code>, re-run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">misc/measure_false_positives.py</span> <span class="pre">--pair-check</span></code> for your pair. The numbers, including the unflattering ones, are in <a class="reference external" href="https://github.com/addaix/ductus/blob/HEAD/misc/docs/phase-1-results.md" rel="nofollow noopener"><span class="xref myst"><code class="docutils literal notranslate"><span class="pre">phase-1-results.md</span></code></span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a> and <a class="reference external" href="https://github.com/addaix/ductus/blob/HEAD/misc/docs/phase-2-results.md" rel="nofollow noopener"><span class="xref myst"><code class="docutils literal notranslate"><span class="pre">phase-2-results.md</span></code></span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>; why a continuous score becomes a banded signal rather than a weight is <a class="reference external" href="https://github.com/addaix/ductus/blob/HEAD/misc/docs/curvature-as-evidence.md" rel="nofollow noopener"><span class="xref myst"><code class="docutils literal notranslate"><span class="pre">curvature-as-evidence.md</span></code></span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>.</p>
 <p>Note what they do <em>not</em> do: they compare passages <strong>within</strong> a document and so cannot say whether a whole text is machine-written. Answering that honestly needs a calibration this package does not have yet.</p>
 </section>
+<section id="what-leaves-your-machine">
+<h2>What leaves your machine<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#what-leaves-your-machine" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#what-leaves-your-machine'">¶</a></h2>
+<p><strong>Nothing, unless you arrange it.</strong> The detectors above run where you run them. (The <code class="docutils literal notranslate"><span class="pre">[local]</span></code> ones download a model the first time; they send nothing.) There are two ways text can leave, and both are your decision:</p>
+<ol class="arabic simple">
+<li><p><strong>An outside detection service</strong>, which is off until you switch it on, as below.</p></li>
+<li><p><strong>An agent using the shipped skills.</strong> The agent reads the text, so whoever runs its model receives it, as with anything else you show an agent.</p></li>
+</ol>
+<p>One outside service has an adapter: <a class="reference external" href="https://www.pangram.com" rel="nofollow noopener">Pangram<svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>, chosen because it makes the fewest false accusations, or ties for the fewest, in all four independent tests found (<a class="reference external" href="https://github.com/addaix/ductus/blob/HEAD/misc/docs/research/outside-detectors.md" rel="nofollow noopener"><span class="xref myst">the comparison</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>). Using it sends the <strong>whole text</strong> to that company, which stores it in the United States until you ask for its deletion or 365 days after your license expires, whichever comes first, and says it does not train on it. It costs $0.05 for each started 100 words (prices and policy as of 23 December 2026).</p>
+<p>See what would be sent, where and at what cost. This sends nothing and needs no account:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code><span id="line-1">ductus<span class="w"> </span>would-send<span class="w"> </span>draft.md<span class="w"> </span>pangram
+</span></code></pre></div>
+</div>
+<p>To use it, <strong>two things must both be true</strong>. First, switch it on in <code class="docutils literal notranslate"><span class="pre">~/.config/ductus/config.yaml</span></code>:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="nt">outside</span><span class="p">:</span>
+</span><span id="line-2"><span class="w">  </span><span class="nt">pangram</span><span class="p">:</span>
+</span><span id="line-3"><span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</span><span id="line-4"><span class="w">    </span><span class="c1"># allow_from: [mcp, http]   # only if callers over MCP or HTTP may use it too</span>
+</span><span id="line-5"><span class="w">    </span><span class="c1"># max_chars: 20000          # a longer text is not sent</span>
+</span><span id="line-6"><span class="w">    </span><span class="c1"># timeout: 60               # seconds, for the whole exchange</span>
+</span><span id="line-7"><span class="w">    </span><span class="c1"># api_key: "..."            # or leave it in PANGRAM_API_KEY</span>
+</span></code></pre></div>
+</div>
+<p>The file has to be yours, and writable only by you (<code class="docutils literal notranslate"><span class="pre">chmod</span> <span class="pre">600</span> <span class="pre">~/.config/ductus/config.yaml</span></code>), or it is refused. The key can be in that file or in <code class="docutils literal notranslate"><span class="pre">PANGRAM_API_KEY</span></code>; if both are set, <strong>the file’s is used</strong>, because a variable may come from a project you are only visiting.</p>
+<p>Then name the service in the call:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code><span id="line-1">ductus<span class="w"> </span>gauge<span class="w"> </span>draft.md<span class="w"> </span>--detectors<span class="w"> </span>default,pangram
+</span></code></pre></div>
+</div>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>The call comes from</p></th>
+<th class="head"><p>not named in the call (default, <code class="docutils literal notranslate"><span class="pre">default</span></code>, <code class="docutils literal notranslate"><span class="pre">all</span></code>, <code class="docutils literal notranslate"><span class="pre">*</span></code>)</p></th>
+<th class="head"><p>named, not switched on</p></th>
+<th class="head"><p>named, <code class="docutils literal notranslate"><span class="pre">enabled:</span> <span class="pre">true</span></code></p></th>
+<th class="head"><p>named, <code class="docutils literal notranslate"><span class="pre">enabled:</span> <span class="pre">true</span></code> and <code class="docutils literal notranslate"><span class="pre">allow_from</span></code> lists this surface</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>the <code class="docutils literal notranslate"><span class="pre">ductus</span></code> command</p></td>
+<td><p>not sent</p></td>
+<td><p>refused</p></td>
+<td><p><strong>sent</strong></p></td>
+<td><p><strong>sent</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>your own Python (<code class="docutils literal notranslate"><span class="pre">ductus.gauge</span></code>)</p></td>
+<td><p>not sent</p></td>
+<td><p>refused</p></td>
+<td><p><strong>sent</strong></p></td>
+<td><p><strong>sent</strong></p></td>
+</tr>
+<tr class="row-even"><td><p>MCP: <code class="docutils literal notranslate"><span class="pre">ductus-mcp</span></code>, or a tool of your own around <code class="docutils literal notranslate"><span class="pre">ductus.gauge</span></code></p></td>
+<td><p>not sent</p></td>
+<td><p>refused</p></td>
+<td><p>refused</p></td>
+<td><p><strong>sent</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>HTTP: <code class="docutils literal notranslate"><span class="pre">ductus-http</span></code></p></td>
+<td><p>not sent</p></td>
+<td><p>refused</p></td>
+<td><p>refused</p></td>
+<td><p><strong>sent</strong></p></td>
+</tr>
+<tr class="row-even"><td><p>an HTTP service of your own on <code class="docutils literal notranslate"><span class="pre">ductus.tools</span></code></p></td>
+<td><p>not sent</p></td>
+<td><p>refused</p></td>
+<td><p>refused</p></td>
+<td><p>refused</p></td>
+</tr>
+<tr class="row-odd"><td><p>an HTTP service of your own on <code class="docutils literal notranslate"><span class="pre">ductus.gauge</span></code></p></td>
+<td><p>not sent</p></td>
+<td><p>refused</p></td>
+<td><p><strong>sent</strong></p></td>
+<td><p><strong>sent</strong></p></td>
+</tr>
+<tr class="row-even"><td><p>an MCP tool of your own that calls <code class="docutils literal notranslate"><span class="pre">ductus.gauge</span></code> in its own thread pool</p></td>
+<td><p>not sent</p></td>
+<td><p>refused</p></td>
+<td><p><strong>sent</strong></p></td>
+<td><p><strong>sent</strong></p></td>
+</tr>
+</tbody>
+</table>
+<p>Having a key is not consent: every cell is the same with the key set, and without one nothing is sent. No environment variable switches a service on or moves that file, except on Windows, where the file is looked for in the folder that <code class="docutils literal notranslate"><span class="pre">USERPROFILE</span></code> names. The last two rows are your own Python as far as <code class="docutils literal notranslate"><span class="pre">ductus</span></code> can tell: nothing marks a call as coming from a web request, and a new thread does not know which MCP request it is working for. Wrap the endpoint in <code class="docutils literal notranslate"><span class="pre">ductus.outside.called_over("http")</span></code>, or the function you hand to the pool in <code class="docutils literal notranslate"><span class="pre">ductus.outside.called_over("mcp")</span></code>, and it follows the HTTP or MCP row. A refusal says what is missing. This is a guard against accidents, not against a program that can already edit your files.</p>
+<p>The report says that the text left, where it went, the estimated cost, and what the service labelled. The labels become signals on the passages they are about, capped at the weight of the model-based detectors, and the service’s probability is not repeated. <strong>They never count in the document verdict</strong>, which is what this package’s own evidence says and nothing else: one label over a whole text would otherwise decide it alone. For the same reason they show, without weight, in a segment that is the whole text. The report says so beside the verdict. If the service fails, takes too long or the text is too long, the report says so and the rest of the reading is unchanged. Everything local runs first, and if something still fails after the text has gone, or you press Ctrl-C, the message says it was sent, or may have been, and to whom. Nothing is sent after the time limit. The configuration is read again just before each text is sent, so switching the service off takes effect at once.</p>
+</section>
 <section id="how-it-fits-together">
 <h2>How it fits together<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#how-it-fits-together" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#how-it-fits-together'">¶</a></h2>
 <pre class="mermaid">
         flowchart TD
   TXT["&lt;b&gt;text&lt;/b&gt;"] --&gt; SEG["&lt;b&gt;segmenter=&lt;/b&gt;&lt;br/&gt;paragraph · sentence · document"]
-  SEG --&gt;|"Spans — offsets + quote/prefix/suffix"| DET["&lt;b&gt;detectors=&lt;/b&gt;&lt;br/&gt;tells · forensic · rhetoric · rhythm&lt;br/&gt;&lt;i&gt;opt-in: fast-detect-gpt · binoculars&lt;/i&gt;"]
+  SEG --&gt;|"Spans — offsets + quote/prefix/suffix"| DET["&lt;b&gt;detectors=&lt;/b&gt;&lt;br/&gt;tells · forensic · rhetoric · rhythm&lt;br/&gt;&lt;i&gt;opt-in: fast-detect-gpt · binoculars&lt;/i&gt;&lt;br/&gt;&lt;i&gt;off until you switch it on: pangram&lt;/i&gt;"]
   DET --&gt;|"Signals — direction · weight · reason · span"| AGG["&lt;b&gt;aggregate=&lt;/b&gt;&lt;br/&gt;lean · strength · label"]
   JUD["an agent's reading&lt;br/&gt;&lt;code&gt;--judgments&lt;/code&gt;"] -.-&gt;|"more Signals"| AGG
   AGG --&gt; REP["&lt;b&gt;Report&lt;/b&gt;"]
@@ -339,7 +425,7 @@
 </span><span id="line-2">ductus-mcp<span class="w">                    </span><span class="c1"># stdio, for a local agent host</span>
 </span></code></pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">gauge</span></code>, <code class="docutils literal notranslate"><span class="pre">baseline</span></code>, <code class="docutils literal notranslate"><span class="pre">detectors</span></code>, <code class="docutils literal notranslate"><span class="pre">segmenters</span></code> and <code class="docutils literal notranslate"><span class="pre">tells</span></code>. <code class="docutils literal notranslate"><span class="pre">install_skills</span></code> is deliberately absent: it symlinks into an agent host’s skills directory, and a person typing that at a CLI chose to in a way a remote caller did not.</p>
+<p><code class="docutils literal notranslate"><span class="pre">gauge</span></code>, <code class="docutils literal notranslate"><span class="pre">baseline</span></code>, <code class="docutils literal notranslate"><span class="pre">detectors</span></code>, <code class="docutils literal notranslate"><span class="pre">segmenters</span></code>, <code class="docutils literal notranslate"><span class="pre">tells</span></code> and <code class="docutils literal notranslate"><span class="pre">would_send</span></code>. An outside service is refused here unless your configuration allows it over MCP (<a class="reference internal" href="#what-leaves-your-machine">the table</a>). <code class="docutils literal notranslate"><span class="pre">install_skills</span></code> is deliberately absent: it symlinks into an agent host’s skills directory, and a person typing that at a CLI chose to in a way a remote caller did not.</p>
 <p>There is <strong>no second verb list</strong>. <code class="docutils literal notranslate"><span class="pre">ductus.mcp.TOOL_REFS</span></code> is derived from the one list the CLI already dispatches, so the two surfaces cannot drift — and a verb that changes the host declares that at its own definition rather than by appearing in some other list. <code class="docutils literal notranslate"><span class="pre">middleware=</span></code> and <code class="docutils literal notranslate"><span class="pre">auth=</span></code> pass straight through <code class="docutils literal notranslate"><span class="pre">mk_mcp()</span></code> for a deployed server.</p>
 </section>
 <section id="http">
@@ -354,7 +440,7 @@
 </span></code></pre></div>
 </div>
 <p>Same rule as MCP, one layer further: <code class="docutils literal notranslate"><span class="pre">ductus.http.ROUTED_FUNCS</span></code> is <em>derived</em> from the CLI’s list, so a third surface still means no second implementation and no parity test. The typed TypeScript client the frontend imports is generated from this app’s own OpenAPI (<code class="docutils literal notranslate"><span class="pre">ductus.http.export_client()</span></code>), so a changed Python signature becomes a TypeScript type error rather than a runtime surprise.</p>
-<p><strong>This surface found something the other two could not.</strong> <code class="docutils literal notranslate"><span class="pre">gauge(source=...)</span></code> reads a file when the string names one, and <code class="docutils literal notranslate"><span class="pre">gauge(out=...)</span></code> writes one. That is exactly right when you typed the command yourself — and an arbitrary file read and an arbitrary file write when the caller is a stranger. Neither the CLI nor a local stdio MCP host can see it, because on those surfaces it is not a bug. The verbs now declare which of their parameters address the filesystem (<code class="docutils literal notranslate"><span class="pre">@host_paths(source="read",</span> <span class="pre">out="write")</span></code>, a sibling of the existing <code class="docutils literal notranslate"><span class="pre">@host_mutating</span></code>), and the HTTP adapter refuses them by reading that declaration rather than by knowing anything about <code class="docutils literal notranslate"><span class="pre">gauge</span></code>. <code class="docutils literal notranslate"><span class="pre">mk_app(guard_host_paths=False)</span></code> turns it off for a loopback service you run for yourself.</p>
+<p><strong>This surface found something the other two could not.</strong> <code class="docutils literal notranslate"><span class="pre">gauge(source=...)</span></code> reads a file when the string names one, and <code class="docutils literal notranslate"><span class="pre">gauge(out=...)</span></code> writes one. That is exactly right when you typed the command yourself — and an arbitrary file read and an arbitrary file write when the caller is a stranger. Neither the CLI nor a local stdio MCP host can see it, because on those surfaces it is not a bug. The verbs now declare which of their parameters address the filesystem (<code class="docutils literal notranslate"><span class="pre">@host_paths(source="read",</span> <span class="pre">out="write")</span></code>, a sibling of the existing <code class="docutils literal notranslate"><span class="pre">@host_mutating</span></code>), and the HTTP adapter refuses them by reading that declaration rather than by knowing anything about <code class="docutils literal notranslate"><span class="pre">gauge</span></code>. <code class="docutils literal notranslate"><span class="pre">mk_app(guard_host_paths=False)</span></code> turns it off for a loopback service you run for yourself. It does not turn on outside services: those are refused with a 403 unless your configuration allows them over HTTP (<a class="reference internal" href="#what-leaves-your-machine">the table</a>).</p>
 </section>
 <section id="the-editor-score-edit-score-again">
 <h2>The editor: score, edit, score again<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#the-editor-score-edit-score-again" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#the-editor-score-edit-score-again'">¶</a></h2>
@@ -384,8 +470,8 @@
 </span></code></pre></div>
 </div>
 <p>The <code class="docutils literal notranslate"><span class="pre">aggregate=</span></code> default is <code class="docutils literal notranslate"><span class="pre">density_aggregate</span></code>, which divides evidence by how much text produced it: two stray signals mean something different in 600 characters than in 3000. The length-blind <code class="docutils literal notranslate"><span class="pre">aggregate</span></code> it replaced is still exported, and the measurement that chose between them is in <a class="reference external" href="https://github.com/addaix/ductus/blob/HEAD/misc/docs/phase-2-results.md" rel="nofollow noopener"><span class="xref myst"><code class="docutils literal notranslate"><span class="pre">phase-2-results.md</span></code></span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a> — it cut false accusations on human text from 34.3% to 20.6% at no measured cost in findings.</p>
-<p>A detector is a plain function <code class="docutils literal notranslate"><span class="pre">(text,</span> <span class="pre">span)</span> <span class="pre">-&gt;</span> <span class="pre">Iterator[Signal]</span></code>. Fast-DetectGPT and Binoculars are exactly that and nothing more — <code class="docutils literal notranslate"><span class="pre">ductus/curvature.py</span></code> adds no base class, no core change and no import cost. A vendor API would be one more function of the same shape; see <a class="reference external" href="https://github.com/addaix/ductus/blob/HEAD/misc/docs/roadmap.md" rel="nofollow noopener"><span class="xref myst">the roadmap</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>.</p>
-<p><code class="docutils literal notranslate"><span class="pre">DETECTORS</span></code> is the registry of everything nameable; <code class="docutils literal notranslate"><span class="pre">DEFAULT_DETECTORS</span></code> is what <code class="docutils literal notranslate"><span class="pre">detectors=None</span></code> means. They are deliberately different lists — a detector joins the default by beating what is already there on <code class="docutils literal notranslate"><span class="pre">tests/fixtures/mixed_authorship.json</span></code>, which <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">misc/measure_detectors.py</span></code> measures.</p>
+<p>A detector is a plain function <code class="docutils literal notranslate"><span class="pre">(text,</span> <span class="pre">span)</span> <span class="pre">-&gt;</span> <span class="pre">Iterator[Signal]</span></code>. Fast-DetectGPT and Binoculars are exactly that and nothing more — <code class="docutils literal notranslate"><span class="pre">ductus/curvature.py</span></code> adds no base class, no core change and no import cost. A detector that asks an outside service has the same shape too: <code class="docutils literal notranslate"><span class="pre">ductus/outside.py</span></code> holds the permission, limits, failure handling and disclosure once, and a second service is one <code class="docutils literal notranslate"><span class="pre">Service</span></code> record with two small functions (what to ask, how to read the answer).</p>
+<p><code class="docutils literal notranslate"><span class="pre">DETECTORS</span></code> is the registry of everything nameable; <code class="docutils literal notranslate"><span class="pre">DEFAULT_DETECTORS</span></code> is what <code class="docutils literal notranslate"><span class="pre">detectors=None</span></code>, or the name <code class="docutils literal notranslate"><span class="pre">"default"</span></code>, means. They are deliberately different lists — a detector joins the default by beating what is already there on <code class="docutils literal notranslate"><span class="pre">tests/fixtures/mixed_authorship.json</span></code>, which <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">misc/measure_detectors.py</span></code> measures.</p>
 <p>For long documents, <code class="docutils literal notranslate"><span class="pre">iter_segments</span></code> is the streaming core and <code class="docutils literal notranslate"><span class="pre">gauge</span></code> is the batch facade over it.</p>
 </section>
 <section id="spans-survive-editing">
@@ -401,9 +487,8 @@
 <h2>Install<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#install" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#install'">¶</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code><span id="line-1">pip<span class="w"> </span>install<span class="w"> </span>ductus<span class="w">              </span><span class="c1"># the core: pyyaml and cw, nothing else</span>
 </span><span id="line-2">pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"ductus[local]"</span><span class="w">     </span><span class="c1"># + Fast-DetectGPT and Binoculars: offline, no API key, opt-in</span>
-</span><span id="line-3">pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"ductus[api]"</span><span class="w">       </span><span class="c1"># + vendor detector adapters</span>
-</span><span id="line-4">pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"ductus[mcp]"</span><span class="w">       </span><span class="c1"># + the MCP server (`ductus-mcp`)</span>
-</span><span id="line-5">pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"ductus[http]"</span><span class="w">      </span><span class="c1"># + the HTTP service (`ductus-http`) and its typed client</span>
+</span><span id="line-3">pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"ductus[mcp]"</span><span class="w">       </span><span class="c1"># + the MCP server (`ductus-mcp`)</span>
+</span><span id="line-4">pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"ductus[http]"</span><span class="w">      </span><span class="c1"># + the HTTP service (`ductus-http`) and its typed client</span>
 </span></code></pre></div>
 </div>
 </section>
@@ -417,7 +502,7 @@
 
 </section>
 </section>
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-05 17:11 UTC from <a href="https://github.com/addaix/ductus/commit/2cf38a7d0f6ea5ecced2c153dbdeaeb97367e91e">2cf38a7</a> (main) · ductus 0.0.25 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-23 13:54 UTC from <a href="https://github.com/addaix/ductus/commit/8d45498058af772b3435b08561a1aea7819c0fb8">8d45498</a> (main) · ductus 0.0.26 · <a href="about-this-build.html">about this build</a></p>
 </div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
@@ -426,6 +511,7 @@
 </ul>
 </li>
 <li><a :data-current="activeSection === '#what-it-looks-at'" class="reference internal" href="#what-it-looks-at">What it looks at</a></li>
+<li><a :data-current="activeSection === '#what-leaves-your-machine'" class="reference internal" href="#what-leaves-your-machine">What leaves your machine</a></li>
 <li><a :data-current="activeSection === '#how-it-fits-together'" class="reference internal" href="#how-it-fits-together">How it fits together</a></li>
 <li><a :data-current="activeSection === '#renderings'" class="reference internal" href="#renderings">Renderings</a><ul>
 <li><a :data-current="activeSection === '#the-html-rendering'" class="reference internal" href="#the-html-rendering">The HTML rendering</a></li>
@@ -456,7 +542,7 @@
 </div>
 </footer>
 </div>
-<script src="_static/documentation_options.js?v=5d650c58"></script>
+<script src="_static/documentation_options.js?v=6a9d8632"></script>
 <script src="_static/doctools.js?v=fd6eb6e6"></script>
 <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="_static/clipboard.min.js?v=a7894cd8"></script>

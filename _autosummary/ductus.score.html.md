@@ -75,7 +75,7 @@ is what makes the roll-up length-normalised by construction.
 
 Below this much total evidence, no label is claimed at all.
 
-### ductus.score.aggregate(signals, , n_chars=None)
+### ductus.score.aggregate(signals, `*`, n_chars=None)
 
 Reduce evidence to `(lean, strength, label)`. Length-blind, by construction.
 
@@ -101,7 +101,7 @@ stray signals weigh the same in 600 characters as in 3000. See
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### ductus.score.density_aggregate(signals, , n_chars=None)
+### ductus.score.density_aggregate(signals, `*`, n_chars=None)
 
 Like [`aggregate()`](#ductus.score.aggregate), but `strength` is an evidence *rate*, not a total.
 
@@ -131,7 +131,7 @@ True
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### ductus.score.roll_up(segments, , n_chars=None)
+### ductus.score.roll_up(segments, `*`, n_chars=None)
 
 A document verdict computed from the **segment verdicts**, not the signal pool.
 

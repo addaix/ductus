@@ -90,7 +90,7 @@ True
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### ductus.curvature.binoculars(text, span, , observer='distilgpt2', performer='gpt2', bands=((1.5, 0.3), (2.5, 0.45)), min_windows=6, min_tokens=16, device=None)
+### ductus.curvature.binoculars(text, span, `*`, observer='distilgpt2', performer='gpt2', bands=((1.5, 0.3), (2.5, 0.45)), min_windows=6, min_tokens=16, device=None)
 
 Cross-perplexity of a paired observer and performer, as a standing in this text.
 
@@ -103,7 +103,7 @@ Needs the `[local]` extra, and observer and performer must share a tokenizer.
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Signal`](ductus.base.html.md#ductus.base.Signal)]
 
-### ductus.curvature.fast_detect_gpt(text, span, , model='gpt2', bands=((1.5, 0.3), (2.5, 0.45)), min_windows=6, min_tokens=16, device=None)
+### ductus.curvature.fast_detect_gpt(text, span, `*`, model='gpt2', bands=((1.5, 0.3), (2.5, 0.45)), min_windows=6, min_tokens=16, device=None)
 
 Conditional probability curvature, read as a standing within this document.
 

@@ -93,11 +93,13 @@
 <li class="toctree-l3"><a class="reference internal" href="ductus.http.html">ductus.http</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.limits.html">ductus.limits</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.mcp.html">ductus.mcp</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.outside.html">ductus.outside</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.render.html">ductus.render</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.score.html">ductus.score</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.segment.html">ductus.segment</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.tells.html">ductus.tells</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.tools.html">ductus.tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.wire.html">ductus.wire</a></li>
 </ul>
 </li>
 </ul>
@@ -152,8 +154,12 @@ as weak.</p>
 <code class="docutils literal notranslate"><span class="pre">binoculars</span></code>, in <a class="reference internal" href="ductus.curvature.html#module-ductus.curvature" title="ductus.curvature"><code class="xref py py-mod docutils literal notranslate"><span class="pre">ductus.curvature</span></code></a>. They are registered here so they can be
 named, but whether they belong in <a class="reference internal" href="#ductus.detect.DEFAULT_DETECTORS" title="ductus.detect.DEFAULT_DETECTORS"><code class="xref py py-data docutils literal notranslate"><span class="pre">DEFAULT_DETECTORS</span></code></a> is settled by
 measurement, not by being new – see <code class="docutils literal notranslate"><span class="pre">misc/docs/phase-1-results.md</span></code>.</p>
-<p>Adding another one – a vendor API, a supervised classifier – means writing one more
-function of this shape. Nothing else in the package changes.</p>
+<p>Adding another one – a supervised classifier, say – means writing one more function of
+this shape. Nothing else in the package changes.</p>
+<p>Detectors that <strong>send the text to an outside service</strong> can be named here too, but they
+are not in <a class="reference internal" href="#ductus.detect.DETECTORS" title="ductus.detect.DETECTORS"><code class="xref py py-data docutils literal notranslate"><span class="pre">DETECTORS</span></code></a>: they live in <a class="reference internal" href="ductus.outside.html#ductus.outside.SERVICES" title="ductus.outside.SERVICES"><code class="xref py py-data docutils literal notranslate"><span class="pre">ductus.outside.SERVICES</span></code></a>, and naming
+one is refused unless the user has also switched it on in their own configuration. So
+running “every detector in the registry” can never send anything.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ductus.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Span</span>
 </span><span id="line-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">t</span> <span class="o">=</span> <span class="s2">"The results were not merely good, but transformative."</span>
 </span><span id="line-3"><span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">s</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">rhetoric</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">Span</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">t</span><span class="p">)))]</span>
@@ -239,12 +245,19 @@ generalises better to generators neither model has seen.</p>
 <dt class="sig sig-object py" id="ductus.detect.detectors_from">
 <span class="sig-prename descclassname"><span class="pre">ductus.detect.</span></span><span class="sig-name descname"><span class="pre">detectors_from</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">names</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ductus/detect.html#detectors_from"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.detect.detectors_from" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.detect.detectors_from'">¶</a></dt>
 <dd><p>Resolve a detector spec into callables and their names.</p>
+<p><code class="docutils literal notranslate"><span class="pre">"default"</span></code> stands for <a class="reference internal" href="#ductus.detect.DEFAULT_DETECTORS" title="ductus.detect.DEFAULT_DETECTORS"><code class="xref py py-data docutils literal notranslate"><span class="pre">DEFAULT_DETECTORS</span></code></a>, so adding one to them does not
+mean retyping them. It is the only group name there is and never includes an outside
+service. Those have to be named, and are refused here, before anything runs, unless
+the user’s configuration allows them (<a class="reference internal" href="ductus.outside.html#module-ductus.outside" title="ductus.outside"><code class="xref py py-mod docutils literal notranslate"><span class="pre">ductus.outside</span></code></a>).</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">fns</span><span class="p">,</span> <span class="n">names</span> <span class="o">=</span> <span class="n">detectors_from</span><span class="p">([</span><span class="s2">"forensic"</span><span class="p">])</span>
 </span><span id="line-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">names</span>
 </span><span id="line-3"><span class="go">('forensic',)</span>
 </span><span id="line-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">_</span><span class="p">,</span> <span class="n">names</span> <span class="o">=</span> <span class="n">detectors_from</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
 </span><span id="line-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">names</span>
 </span><span id="line-6"><span class="go">('tells', 'forensic', 'rhetoric', 'rhythm')</span>
+</span><span id="line-7"><span class="gp">&gt;&gt;&gt; </span><span class="n">_</span><span class="p">,</span> <span class="n">names</span> <span class="o">=</span> <span class="n">detectors_from</span><span class="p">([</span><span class="s2">"default"</span><span class="p">,</span> <span class="s2">"binoculars"</span><span class="p">])</span>
+</span><span id="line-8"><span class="gp">&gt;&gt;&gt; </span><span class="n">names</span>
+</span><span id="line-9"><span class="go">('tells', 'forensic', 'rhetoric', 'rhythm', 'binoculars')</span>
 </span></code></pre></div>
 </div>
 <dl class="field-list simple">
@@ -368,7 +381,7 @@ from a fitted model – treat it as a tiebreaker, never as a finding.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=5d650c58"></script>
+<script src="../_static/documentation_options.js?v=6a9d8632"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

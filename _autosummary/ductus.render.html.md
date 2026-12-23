@@ -38,7 +38,7 @@ True
 | [`to_json`](#ductus.render.to_json)(report, \*[, indent])                  | The whole report, serialized.                                    |
 | [`to_markdown`](#ductus.render.to_markdown)(report, \*[, text, title])         | A readable diagnosis: synopsis first, then the flagged segments. |
 
-### ductus.render.to_html(report, , text=None, title='Where this reads as machine-written', subtitle='')
+### ductus.render.to_html(report, `*`, text=None, title='Where this reads as machine-written', subtitle='')
 
 A single self-contained HTML file. `text` defaults to the spans’ own quotes.
 
@@ -52,7 +52,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### ductus.render.to_json(report, , indent=2)
+### ductus.render.to_json(report, `*`, indent=2)
 
 The whole report, serialized.
 
@@ -66,7 +66,7 @@ The whole report, serialized.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### ductus.render.to_markdown(report, , text=None, title='Reading')
+### ductus.render.to_markdown(report, `*`, text=None, title='Reading')
 
 A readable diagnosis: synopsis first, then the flagged segments.
 

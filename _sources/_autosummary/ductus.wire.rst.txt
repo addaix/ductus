@@ -1,0 +1,18 @@
+ductus.wire
+===========
+
+.. automodule:: ductus.wire
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      exchange
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Line
+   

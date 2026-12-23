@@ -123,11 +123,13 @@
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ductus.http.html">ductus.http</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ductus.limits.html">ductus.limits</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ductus.mcp.html">ductus.mcp</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ductus.outside.html">ductus.outside</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ductus.render.html">ductus.render</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ductus.score.html">ductus.score</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ductus.segment.html">ductus.segment</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ductus.tells.html">ductus.tells</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ductus.tools.html">ductus.tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ductus.wire.html">ductus.wire</a></li>
 </ul>
 </li>
 </ul>
@@ -200,134 +202,263 @@
 </span><span id="line-23"><span class="sd">``aggregate=``   :func:`ductus.score.density_aggregate`      :func:`ductus.score.aggregate`</span>
 </span><span id="line-24"><span class="sd">===============  ==========================================  ==========================</span>
 </span><span id="line-25">
-</span><span id="line-26"><span class="sd">``extra_signals=`` is not a seam but an input: evidence produced elsewhere --</span>
-</span><span id="line-27"><span class="sd">by an agent reading the text, by a vendor API -- attached to the segment that</span>
-</span><span id="line-28"><span class="sd">contains it. It is how the shipped skills feed a model's reading back in.</span>
+</span><span id="line-26"><span class="sd">``extra_signals=`` is not a seam but an input: evidence produced elsewhere,</span>
+</span><span id="line-27"><span class="sd">such as an agent's reading of the text, attached to the segment that contains it. It is</span>
+</span><span id="line-28"><span class="sd">how the shipped skills feed a model's reading back in.</span>
 </span><span id="line-29">
-</span><span id="line-30"><span class="sd">&gt;&gt;&gt; report = gauge("Great question! Let's delve into this robust tapestry.")</span>
-</span><span id="line-31"><span class="sd">&gt;&gt;&gt; report.document.label</span>
-</span><span id="line-32"><span class="sd">'leans-machine'</span>
-</span><span id="line-33"><span class="sd">&gt;&gt;&gt; report = gauge("Sent the export Friday. Two sites, not five. Call if it breaks.")</span>
-</span><span id="line-34"><span class="sd">&gt;&gt;&gt; report.document.label</span>
-</span><span id="line-35"><span class="sd">'no-evidence'</span>
-</span><span id="line-36"><span class="sd">"""</span>
-</span><span id="line-37">
-</span><span id="line-38"><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
-</span><span id="line-39">
-</span><span id="line-40"><span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
-</span><span id="line-41"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Sequence</span>
+</span><span id="line-30"><span class="sd">A detector that asks an outside service (:mod:`ductus.outside`) also has something to</span>
+</span><span id="line-31"><span class="sd">disclose: what left the machine, and what came of it. :func:`gauge` puts that in</span>
+</span><span id="line-32"><span class="sd">``report.meta["outside"]``. :func:`iter_segments` has no report to put it in, so it warns</span>
+</span><span id="line-33"><span class="sd">when a service it was asked for by name gave no answer.</span>
+</span><span id="line-34">
+</span><span id="line-35"><span class="sd">&gt;&gt;&gt; report = gauge("Great question! Let's delve into this robust tapestry.")</span>
+</span><span id="line-36"><span class="sd">&gt;&gt;&gt; report.document.label</span>
+</span><span id="line-37"><span class="sd">'leans-machine'</span>
+</span><span id="line-38"><span class="sd">&gt;&gt;&gt; report = gauge("Sent the export Friday. Two sites, not five. Call if it breaks.")</span>
+</span><span id="line-39"><span class="sd">&gt;&gt;&gt; report.document.label</span>
+</span><span id="line-40"><span class="sd">'no-evidence'</span>
+</span><span id="line-41"><span class="sd">"""</span>
 </span><span id="line-42">
-</span><span id="line-43"><span class="kn">from</span><span class="w"> </span><span class="nn">ductus.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Report</span><span class="p">,</span> <span class="n">Segment</span><span class="p">,</span> <span class="n">Signal</span><span class="p">,</span> <span class="n">Span</span>
-</span><span id="line-44"><span class="kn">from</span><span class="w"> </span><span class="nn">ductus.detect</span><span class="w"> </span><span class="kn">import</span> <span class="n">detectors_from</span>
-</span><span id="line-45"><span class="kn">from</span><span class="w"> </span><span class="nn">ductus.score</span><span class="w"> </span><span class="kn">import</span> <span class="n">density_aggregate</span> <span class="k">as</span> <span class="n">default_aggregate</span>
-</span><span id="line-46"><span class="kn">from</span><span class="w"> </span><span class="nn">ductus.score</span><span class="w"> </span><span class="kn">import</span> <span class="n">roll_up</span>
-</span><span id="line-47"><span class="kn">from</span><span class="w"> </span><span class="nn">ductus.segment</span><span class="w"> </span><span class="kn">import</span> <span class="n">spans_of</span>
-</span><span id="line-48">
-</span><span id="line-49"><span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"gauge"</span><span class="p">,</span> <span class="s2">"iter_segments"</span><span class="p">]</span>
-</span><span id="line-50">
-</span><span id="line-51"><span class="c1">#: The ``aggregate=`` seam. ``n_chars`` is passed by keyword so a scorer can reason</span>
-</span><span id="line-52"><span class="c1">#: about how much text produced the evidence -- a rate rather than a total. The</span>
-</span><span id="line-53"><span class="c1">#: default scorer ignores it; :func:`ductus.score.density_aggregate` does not.</span>
-</span><span id="line-54"><span class="n">Aggregator</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="s2">"tuple[float, float, str]"</span><span class="p">]</span>
-</span><span id="line-55">
+</span><span id="line-43"><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+</span><span id="line-44">
+</span><span id="line-45"><span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
+</span><span id="line-46"><span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+</span><span id="line-47"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Sequence</span>
+</span><span id="line-48"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">replace</span>
+</span><span id="line-49">
+</span><span id="line-50"><span class="kn">from</span><span class="w"> </span><span class="nn">ductus.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Report</span><span class="p">,</span> <span class="n">Segment</span><span class="p">,</span> <span class="n">Signal</span><span class="p">,</span> <span class="n">Span</span>
+</span><span id="line-51"><span class="kn">from</span><span class="w"> </span><span class="nn">ductus.detect</span><span class="w"> </span><span class="kn">import</span> <span class="n">detectors_from</span>
+</span><span id="line-52"><span class="kn">from</span><span class="w"> </span><span class="nn">ductus.outside</span><span class="w"> </span><span class="kn">import</span> <span class="n">saying_it_was_sent</span><span class="p">,</span> <span class="n">who_has_it</span>
+</span><span id="line-53"><span class="kn">from</span><span class="w"> </span><span class="nn">ductus.score</span><span class="w"> </span><span class="kn">import</span> <span class="n">density_aggregate</span> <span class="k">as</span> <span class="n">default_aggregate</span>
+</span><span id="line-54"><span class="kn">from</span><span class="w"> </span><span class="nn">ductus.score</span><span class="w"> </span><span class="kn">import</span> <span class="n">roll_up</span>
+</span><span id="line-55"><span class="kn">from</span><span class="w"> </span><span class="nn">ductus.segment</span><span class="w"> </span><span class="kn">import</span> <span class="n">spans_of</span>
 </span><span id="line-56">
+</span><span id="line-57"><span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"gauge"</span><span class="p">,</span> <span class="s2">"iter_segments"</span><span class="p">]</span>
+</span><span id="line-58">
+</span><span id="line-59"><span class="c1">#: The ``aggregate=`` seam. ``n_chars`` is passed by keyword so a scorer can reason</span>
+</span><span id="line-60"><span class="c1">#: about how much text produced the evidence -- a rate rather than a total. The</span>
+</span><span id="line-61"><span class="c1">#: default scorer ignores it; :func:`ductus.score.density_aggregate` does not.</span>
+</span><span id="line-62"><span class="n">Aggregator</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="s2">"tuple[float, float, str]"</span><span class="p">]</span>
+</span><span id="line-63">
+</span><span id="line-64">
 <div class="viewcode-block" id="iter_segments">
 <a class="viewcode-back" href="../../_autosummary/ductus.core.html#ductus.iter_segments">[docs]</a>
-</span><span id="line-57"><span class="k">def</span><span class="w"> </span><span class="nf">iter_segments</span><span class="p">(</span>
-</span><span id="line-58">    <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-59">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-60">    <span class="n">segmenter</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Span</span><span class="p">]]</span> <span class="o">=</span> <span class="s2">"paragraph"</span><span class="p">,</span>
-</span><span id="line-61">    <span class="n">detectors</span><span class="p">:</span> <span class="n">Sequence</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-62">    <span class="n">aggregate</span><span class="p">:</span> <span class="n">Aggregator</span> <span class="o">=</span> <span class="n">default_aggregate</span><span class="p">,</span>
-</span><span id="line-63">    <span class="n">extra_signals</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Signal</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
-</span><span id="line-64"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Segment</span><span class="p">]:</span>
-</span><span id="line-65"><span class="w">    </span><span class="sd">"""Yield one scored segment at a time.</span>
-</span><span id="line-66">
-</span><span id="line-67"><span class="sd">    &gt;&gt;&gt; segs = list(iter_segments("Let's delve in.\\n\\nSent it Friday."))</span>
-</span><span id="line-68"><span class="sd">    &gt;&gt;&gt; len(segs), segs[0].label</span>
-</span><span id="line-69"><span class="sd">    (2, 'leans-machine')</span>
-</span><span id="line-70"><span class="sd">    """</span>
-</span><span id="line-71">    <span class="n">fns</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">detectors_from</span><span class="p">(</span><span class="n">detectors</span><span class="p">)</span>
-</span><span id="line-72">    <span class="n">injected</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">extra_signals</span><span class="p">)</span>
-</span><span id="line-73">    <span class="k">for</span> <span class="n">span</span> <span class="ow">in</span> <span class="n">spans_of</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">segmenter</span><span class="p">):</span>
-</span><span id="line-74">        <span class="n">signals</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Signal</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-75">        <span class="k">for</span> <span class="n">fn</span> <span class="ow">in</span> <span class="n">fns</span><span class="p">:</span>
-</span><span id="line-76">            <span class="n">signals</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">fn</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">span</span><span class="p">))</span>
-</span><span id="line-77">        <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">injected</span><span class="p">:</span>
-</span><span id="line-78">            <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">span</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">span</span><span class="o">.</span><span class="n">contains</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">span</span><span class="p">):</span>
-</span><span id="line-79">                <span class="n">signals</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
-</span><span id="line-80">        <span class="n">signals</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">span</span><span class="o">.</span><span class="n">start</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">span</span> <span class="k">else</span> <span class="n">span</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">s</span><span class="o">.</span><span class="n">name</span><span class="p">))</span>
-</span><span id="line-81">        <span class="n">lean</span><span class="p">,</span> <span class="n">strength</span><span class="p">,</span> <span class="n">label</span> <span class="o">=</span> <span class="n">aggregate</span><span class="p">(</span><span class="n">signals</span><span class="p">,</span> <span class="n">n_chars</span><span class="o">=</span><span class="n">span</span><span class="o">.</span><span class="n">length</span><span class="p">)</span>
-</span><span id="line-82">        <span class="k">yield</span> <span class="n">Segment</span><span class="p">(</span>
-</span><span id="line-83">            <span class="n">span</span><span class="o">=</span><span class="n">span</span><span class="p">,</span> <span class="n">signals</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">signals</span><span class="p">),</span> <span class="n">lean</span><span class="o">=</span><span class="n">lean</span><span class="p">,</span> <span class="n">strength</span><span class="o">=</span><span class="n">strength</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">label</span>
-</span><span id="line-84">        <span class="p">)</span></div>
+</span><span id="line-65"><span class="k">def</span><span class="w"> </span><span class="nf">iter_segments</span><span class="p">(</span>
+</span><span id="line-66">    <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-67">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-68">    <span class="n">segmenter</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Span</span><span class="p">]]</span> <span class="o">=</span> <span class="s2">"paragraph"</span><span class="p">,</span>
+</span><span id="line-69">    <span class="n">detectors</span><span class="p">:</span> <span class="n">Sequence</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-70">    <span class="n">aggregate</span><span class="p">:</span> <span class="n">Aggregator</span> <span class="o">=</span> <span class="n">default_aggregate</span><span class="p">,</span>
+</span><span id="line-71">    <span class="n">extra_signals</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Signal</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span id="line-72"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Segment</span><span class="p">]:</span>
+</span><span id="line-73"><span class="w">    </span><span class="sd">"""Yield one scored segment at a time.</span>
+</span><span id="line-74">
+</span><span id="line-75"><span class="sd">    With an outside service among the ``detectors``, everything is read first and the</span>
+</span><span id="line-76"><span class="sd">    segments follow. There is no report here to say that the text was sent, so a warning</span>
+</span><span id="line-77"><span class="sd">    says it, whether or not the service answered.</span>
+</span><span id="line-78">
+</span><span id="line-79"><span class="sd">    &gt;&gt;&gt; segs = list(iter_segments("Let's delve in.\\n\\nSent it Friday."))</span>
+</span><span id="line-80"><span class="sd">    &gt;&gt;&gt; len(segs), segs[0].label</span>
+</span><span id="line-81"><span class="sd">    (2, 'leans-machine')</span>
+</span><span id="line-82"><span class="sd">    """</span>
+</span><span id="line-83">    <span class="n">fns</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">detectors_from</span><span class="p">(</span><span class="n">detectors</span><span class="p">)</span>
+</span><span id="line-84">    <span class="n">here</span><span class="p">,</span> <span class="n">elsewhere</span> <span class="o">=</span> <span class="n">_split</span><span class="p">(</span><span class="n">fns</span><span class="p">)</span>
+</span><span id="line-85">    <span class="n">segments</span> <span class="o">=</span> <span class="n">_local_segments</span><span class="p">(</span>
+</span><span id="line-86">        <span class="n">text</span><span class="p">,</span>
+</span><span id="line-87">        <span class="n">segmenter</span><span class="o">=</span><span class="n">segmenter</span><span class="p">,</span>
+</span><span id="line-88">        <span class="n">detectors</span><span class="o">=</span><span class="n">here</span><span class="p">,</span>
+</span><span id="line-89">        <span class="n">aggregate</span><span class="o">=</span><span class="n">aggregate</span><span class="p">,</span>
+</span><span id="line-90">        <span class="n">extra_signals</span><span class="o">=</span><span class="n">extra_signals</span><span class="p">,</span>
+</span><span id="line-91">    <span class="p">)</span>
+</span><span id="line-92">    <span class="k">if</span> <span class="ow">not</span> <span class="n">elsewhere</span><span class="p">:</span>
+</span><span id="line-93">        <span class="k">yield from</span> <span class="n">segments</span>
+</span><span id="line-94">        <span class="k">return</span>
+</span><span id="line-95">    <span class="n">segments</span><span class="p">,</span> <span class="n">disclosed</span> <span class="o">=</span> <span class="n">_with_outside</span><span class="p">(</span>
+</span><span id="line-96">        <span class="n">text</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">segments</span><span class="p">),</span> <span class="n">detectors</span><span class="o">=</span><span class="n">elsewhere</span><span class="p">,</span> <span class="n">aggregate</span><span class="o">=</span><span class="n">aggregate</span>
+</span><span id="line-97">    <span class="p">)</span>
+</span><span id="line-98">    <span class="c1"># The text is named by its hash because Python shows a repeated warning only once,</span>
+</span><span id="line-99">    <span class="c1"># and each text sent has to be told.</span>
+</span><span id="line-100">    <span class="n">sha256</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="s2">"surrogatepass"</span><span class="p">))</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
+</span><span id="line-101">    <span class="k">for</span> <span class="n">facts</span> <span class="ow">in</span> <span class="n">disclosed</span><span class="p">:</span>
+</span><span id="line-102">        <span class="n">came_of_it</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-103">            <span class="sa">f</span><span class="s2">"its labels are in these segments of text </span><span class="si">{</span><span class="n">sha256</span><span class="p">[:</span><span class="mi">8</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-104">            <span class="k">if</span> <span class="n">facts</span><span class="p">[</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"answered"</span>
+</span><span id="line-105">            <span class="k">else</span> <span class="sa">f</span><span class="s2">"nothing from </span><span class="si">{</span><span class="n">facts</span><span class="p">[</span><span class="s1">'title'</span><span class="p">]</span><span class="si">}</span><span class="s2"> is in these segments of text "</span>
+</span><span id="line-106">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">sha256</span><span class="p">[:</span><span class="mi">8</span><span class="p">]</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">facts</span><span class="p">[</span><span class="s1">'why'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-107">        <span class="p">)</span>
+</span><span id="line-108">        <span class="n">sent</span> <span class="o">=</span> <span class="n">who_has_it</span><span class="p">([</span><span class="n">facts</span><span class="p">])</span> <span class="ow">or</span> <span class="sa">f</span><span class="s2">"the text was not sent to </span><span class="si">{</span><span class="n">facts</span><span class="p">[</span><span class="s1">'title'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-109">        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">sent</span><span class="si">}</span><span class="s2">; </span><span class="si">{</span><span class="n">came_of_it</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+</span><span id="line-110">    <span class="k">yield from</span> <span class="n">segments</span></div>
 
-</span><span id="line-85">
-</span><span id="line-86">
+</span><span id="line-111">
+</span><span id="line-112">
+</span><span id="line-113"><span class="k">def</span><span class="w"> </span><span class="nf">_split</span><span class="p">(</span><span class="n">fns</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Callable</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Callable</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="n">Callable</span><span class="p">]]:</span>
+</span><span id="line-114"><span class="w">    </span><span class="sd">"""The detectors that run here, and the ones that send the text elsewhere."""</span>
+</span><span id="line-115">    <span class="n">here</span><span class="p">,</span> <span class="n">elsewhere</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+</span><span id="line-116">    <span class="k">for</span> <span class="n">fn</span> <span class="ow">in</span> <span class="n">fns</span><span class="p">:</span>
+</span><span id="line-117">        <span class="p">(</span><span class="n">elsewhere</span> <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">fn</span><span class="p">,</span> <span class="s2">"disclosure"</span><span class="p">)</span> <span class="k">else</span> <span class="n">here</span><span class="p">)</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">fn</span><span class="p">)</span>
+</span><span id="line-118">    <span class="k">return</span> <span class="n">here</span><span class="p">,</span> <span class="n">elsewhere</span>
+</span><span id="line-119">
+</span><span id="line-120">
+</span><span id="line-121"><span class="k">def</span><span class="w"> </span><span class="nf">_in_order</span><span class="p">(</span><span class="n">signals</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Signal</span><span class="p">],</span> <span class="n">span</span><span class="p">:</span> <span class="n">Span</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Signal</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
+</span><span id="line-122">    <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span>
+</span><span id="line-123">        <span class="nb">sorted</span><span class="p">(</span><span class="n">signals</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">span</span><span class="o">.</span><span class="n">start</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">span</span> <span class="k">else</span> <span class="n">span</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">s</span><span class="o">.</span><span class="n">name</span><span class="p">))</span>
+</span><span id="line-124">    <span class="p">)</span>
+</span><span id="line-125">
+</span><span id="line-126">
+</span><span id="line-127"><span class="k">def</span><span class="w"> </span><span class="nf">_local_segments</span><span class="p">(</span>
+</span><span id="line-128">    <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-129">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-130">    <span class="n">segmenter</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Span</span><span class="p">]],</span>
+</span><span id="line-131">    <span class="n">detectors</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Callable</span><span class="p">],</span>
+</span><span id="line-132">    <span class="n">aggregate</span><span class="p">:</span> <span class="n">Aggregator</span><span class="p">,</span>
+</span><span id="line-133">    <span class="n">extra_signals</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Signal</span><span class="p">],</span>
+</span><span id="line-134"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Segment</span><span class="p">]:</span>
+</span><span id="line-135"><span class="w">    </span><span class="sd">"""The segments, scored on the evidence gathered on this machine."""</span>
+</span><span id="line-136">    <span class="n">injected</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">extra_signals</span><span class="p">)</span>
+</span><span id="line-137">    <span class="k">for</span> <span class="n">span</span> <span class="ow">in</span> <span class="n">spans_of</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">segmenter</span><span class="p">):</span>
+</span><span id="line-138">        <span class="n">found</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Signal</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-139">        <span class="k">for</span> <span class="n">fn</span> <span class="ow">in</span> <span class="n">detectors</span><span class="p">:</span>
+</span><span id="line-140">            <span class="n">found</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">fn</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">span</span><span class="p">))</span>
+</span><span id="line-141">        <span class="n">found</span> <span class="o">+=</span> <span class="p">[</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">injected</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">span</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">span</span><span class="o">.</span><span class="n">contains</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">span</span><span class="p">)]</span>
+</span><span id="line-142">        <span class="n">signals</span> <span class="o">=</span> <span class="n">_in_order</span><span class="p">(</span><span class="n">found</span><span class="p">,</span> <span class="n">span</span><span class="p">)</span>
+</span><span id="line-143">        <span class="n">lean</span><span class="p">,</span> <span class="n">strength</span><span class="p">,</span> <span class="n">label</span> <span class="o">=</span> <span class="n">aggregate</span><span class="p">(</span><span class="n">signals</span><span class="p">,</span> <span class="n">n_chars</span><span class="o">=</span><span class="n">span</span><span class="o">.</span><span class="n">length</span><span class="p">)</span>
+</span><span id="line-144">        <span class="k">yield</span> <span class="n">Segment</span><span class="p">(</span>
+</span><span id="line-145">            <span class="n">span</span><span class="o">=</span><span class="n">span</span><span class="p">,</span> <span class="n">signals</span><span class="o">=</span><span class="n">signals</span><span class="p">,</span> <span class="n">lean</span><span class="o">=</span><span class="n">lean</span><span class="p">,</span> <span class="n">strength</span><span class="o">=</span><span class="n">strength</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">label</span>
+</span><span id="line-146">        <span class="p">)</span>
+</span><span id="line-147">
+</span><span id="line-148">
+</span><span id="line-149"><span class="n">_WEIGHS_NOTHING</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-150">    <span class="s2">". It has no weight here, because this segment is the whole text and an outside "</span>
+</span><span id="line-151">    <span class="s2">"service does not count in a verdict on the whole"</span>
+</span><span id="line-152"><span class="p">)</span>
+</span><span id="line-153">
+</span><span id="line-154">
+</span><span id="line-155"><span class="k">def</span><span class="w"> </span><span class="nf">_is_all_of</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">span</span><span class="p">:</span> <span class="n">Span</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="line-156"><span class="w">    </span><span class="sd">"""Whether ``span`` leaves out nothing of ``text`` but white space.</span>
+</span><span id="line-157">
+</span><span id="line-158"><span class="sd">    &gt;&gt;&gt; _is_all_of(" All of it. ", Span.of(" All of it. ", 1, 11))</span>
+</span><span id="line-159"><span class="sd">    True</span>
+</span><span id="line-160"><span class="sd">    """</span>
+</span><span id="line-161">    <span class="k">return</span> <span class="ow">not</span> <span class="p">(</span><span class="n">text</span><span class="p">[:</span> <span class="n">span</span><span class="o">.</span><span class="n">start</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="ow">or</span> <span class="n">text</span><span class="p">[</span><span class="n">span</span><span class="o">.</span><span class="n">end</span> <span class="p">:]</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
+</span><span id="line-162">
+</span><span id="line-163">
+</span><span id="line-164"><span class="k">def</span><span class="w"> </span><span class="nf">_with_outside</span><span class="p">(</span>
+</span><span id="line-165">    <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-166">    <span class="n">segments</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Segment</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span>
+</span><span id="line-167">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-168">    <span class="n">detectors</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Callable</span><span class="p">],</span>
+</span><span id="line-169">    <span class="n">aggregate</span><span class="p">:</span> <span class="n">Aggregator</span><span class="p">,</span>
+</span><span id="line-170"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Segment</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]]:</span>
+</span><span id="line-171"><span class="w">    </span><span class="sd">"""``segments`` with the outside services' signals added, and what to disclose.</span>
+</span><span id="line-172">
+</span><span id="line-173"><span class="sd">    It takes finished segments on purpose: whatever can fail on this machine has then had</span>
+</span><span id="line-174"><span class="sd">    its chance to, before anything is sent. An error after that says what was sent.</span>
+</span><span id="line-175">
+</span><span id="line-176"><span class="sd">    In a segment that is the whole text, a service's signal shows and does not weigh. That</span>
+</span><span id="line-177"><span class="sd">    segment is the document under another name (a one-paragraph text, or</span>
+</span><span id="line-178"><span class="sd">    ``segmenter="document"``), and the document verdict takes nothing from a service.</span>
+</span><span id="line-179"><span class="sd">    """</span>
+</span><span id="line-180">
+</span><span id="line-181">    <span class="k">def</span><span class="w"> </span><span class="nf">rescored</span><span class="p">(</span><span class="n">segment</span><span class="p">:</span> <span class="n">Segment</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Segment</span><span class="p">:</span>
+</span><span id="line-182">        <span class="n">more</span> <span class="o">=</span> <span class="p">[</span><span class="n">s</span> <span class="k">for</span> <span class="n">fn</span> <span class="ow">in</span> <span class="n">detectors</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">fn</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">segment</span><span class="o">.</span><span class="n">span</span><span class="p">)]</span>
+</span><span id="line-183">        <span class="k">if</span> <span class="ow">not</span> <span class="n">more</span><span class="p">:</span>
+</span><span id="line-184">            <span class="k">return</span> <span class="n">segment</span>
+</span><span id="line-185">        <span class="k">if</span> <span class="n">_is_all_of</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">segment</span><span class="o">.</span><span class="n">span</span><span class="p">):</span>
+</span><span id="line-186">            <span class="n">more</span> <span class="o">=</span> <span class="p">[</span><span class="n">replace</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="n">s</span><span class="o">.</span><span class="n">note</span> <span class="o">+</span> <span class="n">_WEIGHS_NOTHING</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">more</span><span class="p">]</span>
+</span><span id="line-187">            <span class="k">return</span> <span class="n">replace</span><span class="p">(</span>
+</span><span id="line-188">                <span class="n">segment</span><span class="p">,</span> <span class="n">signals</span><span class="o">=</span><span class="n">_in_order</span><span class="p">((</span><span class="o">*</span><span class="n">segment</span><span class="o">.</span><span class="n">signals</span><span class="p">,</span> <span class="o">*</span><span class="n">more</span><span class="p">),</span> <span class="n">segment</span><span class="o">.</span><span class="n">span</span><span class="p">)</span>
+</span><span id="line-189">            <span class="p">)</span>
+</span><span id="line-190">        <span class="n">signals</span> <span class="o">=</span> <span class="n">_in_order</span><span class="p">((</span><span class="o">*</span><span class="n">segment</span><span class="o">.</span><span class="n">signals</span><span class="p">,</span> <span class="o">*</span><span class="n">more</span><span class="p">),</span> <span class="n">segment</span><span class="o">.</span><span class="n">span</span><span class="p">)</span>
+</span><span id="line-191">        <span class="n">lean</span><span class="p">,</span> <span class="n">strength</span><span class="p">,</span> <span class="n">label</span> <span class="o">=</span> <span class="n">aggregate</span><span class="p">(</span><span class="n">signals</span><span class="p">,</span> <span class="n">n_chars</span><span class="o">=</span><span class="n">segment</span><span class="o">.</span><span class="n">span</span><span class="o">.</span><span class="n">length</span><span class="p">)</span>
+</span><span id="line-192">        <span class="k">return</span> <span class="n">replace</span><span class="p">(</span>
+</span><span id="line-193">            <span class="n">segment</span><span class="p">,</span> <span class="n">signals</span><span class="o">=</span><span class="n">signals</span><span class="p">,</span> <span class="n">lean</span><span class="o">=</span><span class="n">lean</span><span class="p">,</span> <span class="n">strength</span><span class="o">=</span><span class="n">strength</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">label</span>
+</span><span id="line-194">        <span class="p">)</span>
+</span><span id="line-195">
+</span><span id="line-196">    <span class="n">disclosed</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-197">    <span class="k">with</span> <span class="n">saying_it_was_sent</span><span class="p">(</span><span class="n">disclosed</span><span class="p">):</span>
+</span><span id="line-198">        <span class="k">for</span> <span class="n">fn</span> <span class="ow">in</span> <span class="n">detectors</span><span class="p">:</span>
+</span><span id="line-199">            <span class="n">disclosed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">fn</span><span class="o">.</span><span class="n">disclosure</span><span class="p">(</span><span class="n">text</span><span class="p">))</span>
+</span><span id="line-200">        <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="n">rescored</span><span class="p">,</span> <span class="n">segments</span><span class="p">)),</span> <span class="n">disclosed</span>
+</span><span id="line-201">
+</span><span id="line-202">
 <div class="viewcode-block" id="gauge">
 <a class="viewcode-back" href="../../_autosummary/ductus.core.html#ductus.gauge">[docs]</a>
-</span><span id="line-87"><span class="k">def</span><span class="w"> </span><span class="nf">gauge</span><span class="p">(</span>
-</span><span id="line-88">    <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-89">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-90">    <span class="n">segmenter</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Span</span><span class="p">]]</span> <span class="o">=</span> <span class="s2">"paragraph"</span><span class="p">,</span>
-</span><span id="line-91">    <span class="n">detectors</span><span class="p">:</span> <span class="n">Sequence</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-92">    <span class="n">aggregate</span><span class="p">:</span> <span class="n">Aggregator</span> <span class="o">=</span> <span class="n">default_aggregate</span><span class="p">,</span>
-</span><span id="line-93">    <span class="n">extra_signals</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Signal</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
-</span><span id="line-94"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Report</span><span class="p">:</span>
-</span><span id="line-95"><span class="w">    </span><span class="sd">"""Score ``text`` and roll the segments up into a report.</span>
-</span><span id="line-96">
-</span><span id="line-97"><span class="sd">    The document-level verdict is computed from the **segment verdicts**, by</span>
-</span><span id="line-98"><span class="sd">    :func:`ductus.score.roll_up`, not from the pooled signals. Pooling every signal in</span>
-</span><span id="line-99"><span class="sd">    the document and scoring the heap is what made a long human document more likely</span>
-</span><span id="line-100"><span class="sd">    to be accused for being long: with a ~3% per-segment false-flag rate, the chance</span>
-</span><span id="line-101"><span class="sd">    that something fires grows with the segment count. What is asked instead is what</span>
-</span><span id="line-102"><span class="sd">    *fraction* of the segments carry directional evidence and which way they point --</span>
-</span><span id="line-103"><span class="sd">    length-normalised by construction. ``misc/docs/document-verdict-decision.md`` has</span>
-</span><span id="line-104"><span class="sd">    the argument and what it cost.</span>
-</span><span id="line-105">
-</span><span id="line-106"><span class="sd">    The segments themselves are untouched by this, and remain the better evidence: a</span>
-</span><span id="line-107"><span class="sd">    flagged sentence says much more than a flagged document.</span>
-</span><span id="line-108">
-</span><span id="line-109"><span class="sd">    &gt;&gt;&gt; r = gauge("It is important to note that this is a robust tapestry.")</span>
-</span><span id="line-110"><span class="sd">    &gt;&gt;&gt; r.document.lean &gt; 0 and r.n_chars == 55</span>
-</span><span id="line-111"><span class="sd">    True</span>
-</span><span id="line-112"><span class="sd">    &gt;&gt;&gt; r.segmenter, len(r.detectors)</span>
-</span><span id="line-113"><span class="sd">    ('paragraph', 4)</span>
-</span><span id="line-114"><span class="sd">    """</span>
-</span><span id="line-115">    <span class="n">_</span><span class="p">,</span> <span class="n">names</span> <span class="o">=</span> <span class="n">detectors_from</span><span class="p">(</span><span class="n">detectors</span><span class="p">)</span>
-</span><span id="line-116">    <span class="n">segments</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span>
-</span><span id="line-117">        <span class="n">iter_segments</span><span class="p">(</span>
-</span><span id="line-118">            <span class="n">text</span><span class="p">,</span>
-</span><span id="line-119">            <span class="n">segmenter</span><span class="o">=</span><span class="n">segmenter</span><span class="p">,</span>
-</span><span id="line-120">            <span class="n">detectors</span><span class="o">=</span><span class="n">detectors</span><span class="p">,</span>
-</span><span id="line-121">            <span class="n">aggregate</span><span class="o">=</span><span class="n">aggregate</span><span class="p">,</span>
-</span><span id="line-122">            <span class="n">extra_signals</span><span class="o">=</span><span class="n">extra_signals</span><span class="p">,</span>
-</span><span id="line-123">        <span class="p">)</span>
-</span><span id="line-124">    <span class="p">)</span>
-</span><span id="line-125">    <span class="c1"># The document verdict is a function of the SEGMENT verdicts, not of the pooled</span>
-</span><span id="line-126">    <span class="c1"># signals. Pooling is what made a long human document more likely to be accused</span>
-</span><span id="line-127">    <span class="c1"># for being long; see misc/docs/document-verdict-decision.md.</span>
-</span><span id="line-128">    <span class="n">lean</span><span class="p">,</span> <span class="n">strength</span><span class="p">,</span> <span class="n">label</span> <span class="o">=</span> <span class="n">roll_up</span><span class="p">(</span><span class="n">segments</span><span class="p">,</span> <span class="n">n_chars</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">))</span>
-</span><span id="line-129">    <span class="n">document</span> <span class="o">=</span> <span class="n">Segment</span><span class="p">(</span>
-</span><span id="line-130">        <span class="n">span</span><span class="o">=</span><span class="n">Span</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">),</span> <span class="n">level</span><span class="o">=</span><span class="s2">"document"</span><span class="p">),</span>
-</span><span id="line-131">        <span class="n">signals</span><span class="o">=</span><span class="p">(),</span>
-</span><span id="line-132">        <span class="n">lean</span><span class="o">=</span><span class="n">lean</span><span class="p">,</span>
-</span><span id="line-133">        <span class="n">strength</span><span class="o">=</span><span class="n">strength</span><span class="p">,</span>
-</span><span id="line-134">        <span class="n">label</span><span class="o">=</span><span class="n">label</span><span class="p">,</span>
-</span><span id="line-135">    <span class="p">)</span>
-</span><span id="line-136">    <span class="k">return</span> <span class="n">Report</span><span class="p">(</span>
-</span><span id="line-137">        <span class="n">text_sha256</span><span class="o">=</span><span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">(),</span>
-</span><span id="line-138">        <span class="n">n_chars</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">),</span>
-</span><span id="line-139">        <span class="n">document</span><span class="o">=</span><span class="n">document</span><span class="p">,</span>
-</span><span id="line-140">        <span class="n">segments</span><span class="o">=</span><span class="n">segments</span><span class="p">,</span>
-</span><span id="line-141">        <span class="n">detectors</span><span class="o">=</span><span class="n">names</span><span class="p">,</span>
-</span><span id="line-142">        <span class="n">segmenter</span><span class="o">=</span><span class="n">segmenter</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">segmenter</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="s2">"custom"</span><span class="p">,</span>
-</span><span id="line-143">        <span class="c1"># Which scorer produced these labels. Still "uncalibrated" -- nothing here is</span>
-</span><span id="line-144">        <span class="c1"># a calibrated probability and nothing ever will be -- but since Phase 2 there</span>
-</span><span id="line-145">        <span class="c1"># is more than one scorer, and two reports that do not say which one ran are</span>
-</span><span id="line-146">        <span class="c1"># not comparable. See misc/docs/what-calibration-means-here.md.</span>
-</span><span id="line-147">        <span class="n">calibration</span><span class="o">=</span><span class="sa">f</span><span class="s2">"uncalibrated (</span><span class="si">{</span><span class="nb">getattr</span><span class="p">(</span><span class="n">aggregate</span><span class="p">,</span><span class="w"> </span><span class="s1">'__name__'</span><span class="p">,</span><span class="w"> </span><span class="s1">'custom'</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
-</span><span id="line-148">    <span class="p">)</span></div>
+</span><span id="line-203"><span class="k">def</span><span class="w"> </span><span class="nf">gauge</span><span class="p">(</span>
+</span><span id="line-204">    <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-205">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-206">    <span class="n">segmenter</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Span</span><span class="p">]]</span> <span class="o">=</span> <span class="s2">"paragraph"</span><span class="p">,</span>
+</span><span id="line-207">    <span class="n">detectors</span><span class="p">:</span> <span class="n">Sequence</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-208">    <span class="n">aggregate</span><span class="p">:</span> <span class="n">Aggregator</span> <span class="o">=</span> <span class="n">default_aggregate</span><span class="p">,</span>
+</span><span id="line-209">    <span class="n">extra_signals</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Signal</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span id="line-210"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Report</span><span class="p">:</span>
+</span><span id="line-211"><span class="w">    </span><span class="sd">"""Score ``text`` and roll the segments up into a report.</span>
+</span><span id="line-212">
+</span><span id="line-213"><span class="sd">    The document-level verdict is computed from the **segment verdicts**, by</span>
+</span><span id="line-214"><span class="sd">    :func:`ductus.score.roll_up`, not from the pooled signals. Pooling every signal in</span>
+</span><span id="line-215"><span class="sd">    the document and scoring the heap is what made a long human document more likely</span>
+</span><span id="line-216"><span class="sd">    to be accused for being long: with a ~3% per-segment false-flag rate, the chance</span>
+</span><span id="line-217"><span class="sd">    that something fires grows with the segment count. What is asked instead is what</span>
+</span><span id="line-218"><span class="sd">    *fraction* of the segments carry directional evidence and which way they point --</span>
+</span><span id="line-219"><span class="sd">    length-normalised by construction. ``misc/docs/document-verdict-decision.md`` has</span>
+</span><span id="line-220"><span class="sd">    the argument and what it cost.</span>
+</span><span id="line-221">
+</span><span id="line-222"><span class="sd">    The segments themselves are untouched by this, and remain the better evidence: a</span>
+</span><span id="line-223"><span class="sd">    flagged sentence says much more than a flagged document.</span>
+</span><span id="line-224">
+</span><span id="line-225"><span class="sd">    **An outside service never counts in the document verdict** (:mod:`ductus.outside`).</span>
+</span><span id="line-226"><span class="sd">    Its signals show, and weigh in the segments they are about, but one label over a whole</span>
+</span><span id="line-227"><span class="sd">    text would otherwise decide the verdict alone, and how often such a service is wrong</span>
+</span><span id="line-228"><span class="sd">    has not been measured here. The verdict is what this package's own evidence says.</span>
+</span><span id="line-229">
+</span><span id="line-230"><span class="sd">    &gt;&gt;&gt; r = gauge("It is important to note that this is a robust tapestry.")</span>
+</span><span id="line-231"><span class="sd">    &gt;&gt;&gt; r.document.lean &gt; 0 and r.n_chars == 55</span>
+</span><span id="line-232"><span class="sd">    True</span>
+</span><span id="line-233"><span class="sd">    &gt;&gt;&gt; r.segmenter, len(r.detectors)</span>
+</span><span id="line-234"><span class="sd">    ('paragraph', 4)</span>
+</span><span id="line-235"><span class="sd">    """</span>
+</span><span id="line-236">    <span class="n">fns</span><span class="p">,</span> <span class="n">names</span> <span class="o">=</span> <span class="n">detectors_from</span><span class="p">(</span><span class="n">detectors</span><span class="p">)</span>
+</span><span id="line-237">    <span class="n">here</span><span class="p">,</span> <span class="n">elsewhere</span> <span class="o">=</span> <span class="n">_split</span><span class="p">(</span><span class="n">fns</span><span class="p">)</span>
+</span><span id="line-238">    <span class="n">sha256</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
+</span><span id="line-239">    <span class="n">segments</span> <span class="o">=</span> <span class="n">local</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span>
+</span><span id="line-240">        <span class="n">_local_segments</span><span class="p">(</span>
+</span><span id="line-241">            <span class="n">text</span><span class="p">,</span>
+</span><span id="line-242">            <span class="n">segmenter</span><span class="o">=</span><span class="n">segmenter</span><span class="p">,</span>
+</span><span id="line-243">            <span class="n">detectors</span><span class="o">=</span><span class="n">here</span><span class="p">,</span>
+</span><span id="line-244">            <span class="n">aggregate</span><span class="o">=</span><span class="n">aggregate</span><span class="p">,</span>
+</span><span id="line-245">            <span class="n">extra_signals</span><span class="o">=</span><span class="n">extra_signals</span><span class="p">,</span>
+</span><span id="line-246">        <span class="p">)</span>
+</span><span id="line-247">    <span class="p">)</span>
+</span><span id="line-248">    <span class="c1"># The document verdict is a function of the SEGMENT verdicts, not of the pooled</span>
+</span><span id="line-249">    <span class="c1"># signals. Pooling is what made a long human document more likely to be accused</span>
+</span><span id="line-250">    <span class="c1"># for being long; see misc/docs/document-verdict-decision.md.</span>
+</span><span id="line-251">    <span class="n">lean</span><span class="p">,</span> <span class="n">strength</span><span class="p">,</span> <span class="n">label</span> <span class="o">=</span> <span class="n">roll_up</span><span class="p">(</span><span class="n">local</span><span class="p">,</span> <span class="n">n_chars</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">))</span>
+</span><span id="line-252">    <span class="n">document</span> <span class="o">=</span> <span class="n">Segment</span><span class="p">(</span>
+</span><span id="line-253">        <span class="n">span</span><span class="o">=</span><span class="n">Span</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">),</span> <span class="n">level</span><span class="o">=</span><span class="s2">"document"</span><span class="p">),</span>
+</span><span id="line-254">        <span class="n">signals</span><span class="o">=</span><span class="p">(),</span>
+</span><span id="line-255">        <span class="n">lean</span><span class="o">=</span><span class="n">lean</span><span class="p">,</span>
+</span><span id="line-256">        <span class="n">strength</span><span class="o">=</span><span class="n">strength</span><span class="p">,</span>
+</span><span id="line-257">        <span class="n">label</span><span class="o">=</span><span class="n">label</span><span class="p">,</span>
+</span><span id="line-258">    <span class="p">)</span>
+</span><span id="line-259">    <span class="n">meta</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span id="line-260">    <span class="k">if</span> <span class="n">elsewhere</span><span class="p">:</span>  <span class="c1"># last, so that nothing of ours can fail once the text has gone</span>
+</span><span id="line-261">        <span class="n">segments</span><span class="p">,</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"outside"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_with_outside</span><span class="p">(</span>
+</span><span id="line-262">            <span class="n">text</span><span class="p">,</span> <span class="n">local</span><span class="p">,</span> <span class="n">detectors</span><span class="o">=</span><span class="n">elsewhere</span><span class="p">,</span> <span class="n">aggregate</span><span class="o">=</span><span class="n">aggregate</span>
+</span><span id="line-263">        <span class="p">)</span>
+</span><span id="line-264">    <span class="k">return</span> <span class="n">Report</span><span class="p">(</span>
+</span><span id="line-265">        <span class="n">text_sha256</span><span class="o">=</span><span class="n">sha256</span><span class="p">,</span>
+</span><span id="line-266">        <span class="n">n_chars</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">),</span>
+</span><span id="line-267">        <span class="n">document</span><span class="o">=</span><span class="n">document</span><span class="p">,</span>
+</span><span id="line-268">        <span class="n">segments</span><span class="o">=</span><span class="n">segments</span><span class="p">,</span>
+</span><span id="line-269">        <span class="n">detectors</span><span class="o">=</span><span class="n">names</span><span class="p">,</span>
+</span><span id="line-270">        <span class="n">segmenter</span><span class="o">=</span><span class="n">segmenter</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">segmenter</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="s2">"custom"</span><span class="p">,</span>
+</span><span id="line-271">        <span class="c1"># Which scorer produced these labels. Still "uncalibrated" -- nothing here is</span>
+</span><span id="line-272">        <span class="c1"># a calibrated probability and nothing ever will be -- but since Phase 2 there</span>
+</span><span id="line-273">        <span class="c1"># is more than one scorer, and two reports that do not say which one ran are</span>
+</span><span id="line-274">        <span class="c1"># not comparable. See misc/docs/what-calibration-means-here.md.</span>
+</span><span id="line-275">        <span class="n">calibration</span><span class="o">=</span><span class="sa">f</span><span class="s2">"uncalibrated (</span><span class="si">{</span><span class="nb">getattr</span><span class="p">(</span><span class="n">aggregate</span><span class="p">,</span><span class="w"> </span><span class="s1">'__name__'</span><span class="p">,</span><span class="w"> </span><span class="s1">'custom'</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
+</span><span id="line-276">        <span class="n">meta</span><span class="o">=</span><span class="n">meta</span><span class="p">,</span>
+</span><span id="line-277">    <span class="p">)</span></div>
 
 </span></code></pre></div>
     </div></div>
@@ -342,7 +473,7 @@
 </footer>
     </div>
     
-    <script src="../../_static/documentation_options.js?v=5d650c58"></script>
+    <script src="../../_static/documentation_options.js?v=6a9d8632"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

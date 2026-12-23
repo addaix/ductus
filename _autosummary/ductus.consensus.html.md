@@ -74,7 +74,7 @@ True
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### ductus.consensus.consensus(text, readers, , k=2, names=None, segmenter='sentence')
+### ductus.consensus.consensus(text, readers, `*`, k=2, names=None, segmenter='sentence')
 
 Per-reader counts and the sentences at least `k` readers flag, each direction.
 
