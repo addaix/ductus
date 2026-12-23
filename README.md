@@ -91,7 +91,7 @@ Note what they do *not* do: they compare passages **within** a document and so c
 1. **An outside detection service**, which is off until you switch it on, as below.
 2. **An agent using the shipped skills.** The agent reads the text, so whoever runs its model receives it, as with anything else you show an agent.
 
-One outside service has an adapter: [Pangram](https://www.pangram.com), chosen because it makes the fewest false accusations in most of the independent tests found ([the comparison](misc/docs/research/outside-detectors.md)). Using it sends the **whole text** to that company, which stores it in the United States until you delete it from your account and says it does not train on it. It costs $0.05 for each started 100 words (prices and policy as of 23 December 2026).
+One outside service has an adapter: [Pangram](https://www.pangram.com), chosen because it makes the fewest false accusations, or ties for the fewest, in all four independent tests found ([the comparison](misc/docs/research/outside-detectors.md)). Using it sends the **whole text** to that company, which stores it in the United States until you ask for its deletion or 365 days after your license expires, whichever comes first, and says it does not train on it. It costs $0.05 for each started 100 words (prices and policy as of 23 December 2026).
 
 See what would be sent, where and at what cost. This sends nothing and needs no account:
 
@@ -108,9 +108,12 @@ outside:
     # allow_from: [mcp, http]   # only if callers over MCP or HTTP may use it too
     # max_chars: 20000          # a longer text is not sent
     # timeout: 60               # seconds, for the whole exchange
+    # api_key: "..."            # or leave it in PANGRAM_API_KEY
 ```
 
-Then name it in the call, with the key in `PANGRAM_API_KEY` (or as `api_key` in that file):
+The file has to be yours, and writable only by you (`chmod 600 ~/.config/ductus/config.yaml`), or it is refused. The key can be in that file or in `PANGRAM_API_KEY`; if both are set, **the file's is used**, because a variable may come from a project you are only visiting.
+
+Then name the service in the call:
 
 ```bash
 ductus gauge draft.md --detectors default,pangram
@@ -120,13 +123,14 @@ ductus gauge draft.md --detectors default,pangram
 |---|---|---|---|---|
 | the `ductus` command | not sent | refused | **sent** | **sent** |
 | your own Python (`ductus.gauge`) | not sent | refused | **sent** | **sent** |
-| MCP | not sent | refused | refused | **sent** |
-| HTTP | not sent | refused | refused | **sent** |
-| a server built on `ductus.tools` by hand | not sent | refused | refused | refused |
+| MCP: `ductus-mcp`, or a tool of your own around `ductus.gauge` | not sent | refused | refused | **sent** |
+| HTTP: `ductus-http` | not sent | refused | refused | **sent** |
+| an HTTP service of your own on `ductus.tools` | not sent | refused | refused | refused |
+| an HTTP service of your own on `ductus.gauge` | not sent | refused | **sent** | **sent** |
 
-Having a key is not consent: every cell is the same with the key set, and without one nothing is sent. No environment variable switches a service on or moves that file. A refusal says what is missing. This is a guard against accidents, not against a program that can already edit your files.
+Having a key is not consent: every cell is the same with the key set, and without one nothing is sent. No environment variable switches a service on or moves that file, except on Windows, where the file is looked for in the folder that `USERPROFILE` names. The last row is your own Python as far as `ductus` can tell, since nothing marks a call as coming from a web request: wrap such an endpoint in `ductus.outside.called_over("http")` and it follows the HTTP row. A refusal says what is missing. This is a guard against accidents, not against a program that can already edit your files.
 
-The report says that the text left, where it went, the estimated cost, and what the service labelled. The labels become ordinary signals, capped at the weight of the model-based detectors, and the service's probability is not repeated. If the service fails, takes too long or the text is too long, the report says so and the rest of the reading is unchanged.
+The report says that the text left, where it went, the estimated cost, and what the service labelled. The labels become signals on the passages they are about, capped at the weight of the model-based detectors, and the service's probability is not repeated. **They never count in the document verdict**, which is what this package's own evidence says and nothing else: one label over a whole text would otherwise decide it alone. The report says so beside the verdict. If the service fails, takes too long or the text is too long, the report says so and the rest of the reading is unchanged. Everything local runs first, and if something still fails after the text has gone, the error says it was sent, and to whom.
 
 ## How it fits together
 

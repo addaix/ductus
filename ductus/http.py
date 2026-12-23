@@ -37,7 +37,7 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 from ductus import limits
-from ductus.outside import OutsideRefused, called_over
+from ductus.outside import OutsideRefused, SentThenFailed, called_over
 from ductus.tools import _dispatch_funcs
 
 __all__ = [
@@ -229,6 +229,8 @@ def _as_http_error(fn: Callable[..., Any]) -> Callable[..., Any]:
             return fn(*args, **kwargs)
         except OutsideRefused as e:
             raise HTTPException(status_code=403, detail=str(e)) from e
+        except SentThenFailed as e:  # our failure, and the caller has to know what left
+            raise HTTPException(status_code=500, detail=str(e)) from e
         except ValueError as e:
             raise HTTPException(status_code=422, detail=str(e)) from e
         except ModelDetectorUnavailable as e:

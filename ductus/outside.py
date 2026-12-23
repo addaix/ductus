@@ -46,18 +46,22 @@ set()
 from __future__ import annotations
 
 import functools
+import hashlib
 import math
 import os
 import re
+import stat
+import sys
 import threading
 import time
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
+from itertools import pairwise
 from typing import Any
 
-from ductus.base import Signal, Span
+from ductus.base import DIRECTIONS, Signal, Span
 
 __all__ = [
     "CONFIG_SHOWN",
@@ -68,6 +72,7 @@ __all__ = [
     "OutsideRefused",
     "Passage",
     "Request",
+    "SentThenFailed",
     "Service",
     "ServiceFailed",
     "called_over",
@@ -88,6 +93,41 @@ class ServiceFailed(Exception):
     Adapters raise it with their own words, never with the service's response or a
     transport's error text, either of which could carry the text or the key.
     """
+
+
+class SentThenFailed(RuntimeError):
+    """Something failed after the text had left. The message says so, and to whom.
+
+    Whoever sees the error has no report to read it in, and has still been billed.
+    ``outside`` holds the same facts ``report.meta["outside"]`` would have.
+    """
+
+    def __init__(self, facts: list[dict[str, Any]], error: Exception):
+        self.outside = facts
+        to = ", ".join(
+            f"{o['title']} at {o['host']} (estimated cost ${o['estimated_cost_usd']:.2f})"
+            for o in facts
+        )
+        super().__init__(
+            f"the text was already sent to {to} when this failed: "
+            f"{type(error).__name__}: {error}"
+        )
+
+
+@contextmanager
+def saying_it_was_sent(facts: Iterable[dict[str, Any]]) -> Iterator[None]:
+    """Turn an error inside the block into :class:`SentThenFailed`, if any text left.
+
+    ``facts`` are disclosures, read when the error happens, so a list may still be
+    filling up inside the block.
+    """
+    try:
+        yield
+    except Exception as e:
+        sent = [o for o in facts if o["text_left_this_machine"]]
+        if not sent or isinstance(e, SentThenFailed):
+            raise
+        raise SentThenFailed(sent, e) from e
 
 
 # --------------------------------------------------------------------------- surfaces
@@ -137,8 +177,22 @@ def called_over(surface: str) -> Callable[[Callable[..., Any]], Callable[..., An
 
 
 def current_surface(default: str = "python") -> str:
-    """The declared surface, or ``default`` when nothing declared one."""
-    return _surface.get() or default
+    """The declared surface; else ``mcp`` inside an MCP request; else ``default``.
+
+    A tool somebody wrote around :func:`ductus.gauge` declares nothing. Over MCP that is
+    noticed, and the MCP rule applies. **Over HTTP it cannot be**: no web framework says
+    that a request is being served, so such a service counts as its author's own Python,
+    and may send once the service is switched on. Its author should wrap the endpoint in
+    :func:`called_over`.
+    """
+    return _surface.get() or ("mcp" if _serving_mcp() else default)
+
+
+def _serving_mcp() -> bool:
+    """Whether this call is part of an MCP request, without importing MCP to find out."""
+    server = sys.modules.get("mcp.server.lowlevel.server")
+    request = getattr(server, "request_ctx", None)
+    return isinstance(request, ContextVar) and request.get(None) is not None
 
 
 # ---------------------------------------------------------------------- configuration
@@ -154,8 +208,8 @@ def config_path() -> str | None:
     ``HOME`` and ``XDG_CONFIG_HOME`` are environment variables, and one that could
     redirect this file could switch a service on. The home directory therefore comes
     from the system's user database. ``None`` when that has no entry for this user,
-    which leaves every service off. (Windows has no such database; there it is the
-    ordinary home directory.)
+    which leaves every service off. **Windows is the exception**: it has no such
+    database, so there the home directory is the one ``USERPROFILE`` names.
     """
     try:
         import pwd
@@ -192,8 +246,8 @@ _CHECKS: dict[str, tuple[Callable[[Any], bool], str]] = {
     "api_key": (lambda v: isinstance(v, str) and bool(v.strip()), "a quoted string"),
     "max_chars": (lambda v: type(v) is int and v > 0, "a whole number above 0"),
     "timeout": (
-        lambda v: type(v) in (int, float) and 0 < v < math.inf,
-        "a number of seconds above 0",
+        lambda v: type(v) in (int, float) and 0 < v <= 3600,
+        "a number of seconds, above 0 and at most 3600",
     ),
 }
 
@@ -202,7 +256,8 @@ def _settings_for(name: str) -> _Settings:
     """Read the user's settings for ``name``. No file, or no entry, means off.
 
     A file that cannot be understood is refused rather than skipped, and the message
-    never quotes it: the line with the mistake may be the one with the key.
+    never quotes it: the line with the mistake may be the one with the key. So is a file
+    that somebody else owns or could have written, since it speaks for the user.
     """
     path = config_path()
     if path is None or not os.path.isfile(path):
@@ -211,8 +266,11 @@ def _settings_for(name: str) -> _Settings:
 
     try:
         with open(path, encoding="utf-8") as f:
+            _refuse_if_not_the_users_own(os.fstat(f.fileno()))
             block: Any = yaml.safe_load(f) or {}
-    except (yaml.YAMLError, UnicodeDecodeError, OSError) as e:
+    except OutsideRefused:
+        raise
+    except Exception as e:  # noqa: BLE001 -- any of them may quote the file, so the key
         mark = getattr(e, "problem_mark", None)
         where = f" (near line {mark.line + 1})" if mark else ""
         raise OutsideRefused(f"{CONFIG_SHOWN} could not be read{where}") from None
@@ -238,6 +296,21 @@ def _settings_for(name: str) -> _Settings:
     return _Settings(**{**block, "allow_from": tuple(block.get("allow_from", ()))})
 
 
+def _refuse_if_not_the_users_own(found: os.stat_result) -> None:
+    """Refuse a configuration file that somebody other than the user could have written."""
+    if not hasattr(os, "getuid"):  # pragma: no cover - Windows
+        return
+    if found.st_uid != os.getuid():
+        raise OutsideRefused(
+            f"{CONFIG_SHOWN} belongs to another user, so it cannot give your permission"
+        )
+    if found.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+        raise OutsideRefused(
+            f"{CONFIG_SHOWN} can be changed by other users, so it cannot give your "
+            f"permission. Run `chmod 600 {CONFIG_SHOWN}`"
+        )
+
+
 # --------------------------------------------------------------- what a service is
 
 
@@ -257,7 +330,9 @@ class Passage:
 
     ``said`` is the service's label. ``direction`` is one of
     :data:`ductus.base.DIRECTIONS`. ``band`` is ``strong``, ``moderate`` or ``weak``:
-    how firmly the service itself put it, never a number.
+    how firmly the service itself put it, never a number. ``quote``, ``start`` and
+    ``end`` may be handed over as the service gave them, wrong or missing: they are
+    checked against the text before anything rests on them.
     """
 
     quote: str
@@ -359,15 +434,15 @@ def _pangram_read(first: Any, call: Callable, wait: Callable) -> Answer:
     windows = result["windows"]
     passages = tuple(
         Passage(
-            quote=w["text"],
-            start=w["start_index"],
-            end=w["end_index"],
+            quote=w.get("text"),
+            start=w.get("start_index"),
+            end=w.get("end_index"),
             said=w["label"],
             direction=_PANGRAM_LABELS[w["label"]],
             band=_PANGRAM_BANDS[w["confidence"]],
         )
         for w in windows
-        if w["label"] in _PANGRAM_LABELS and w["confidence"] in _PANGRAM_BANDS
+        if w.get("label") in _PANGRAM_LABELS and w.get("confidence") in _PANGRAM_BANDS
     )
     return Answer(
         passages, version=str(result["version"]), unread=len(windows) - len(passages)
@@ -387,9 +462,9 @@ SERVICES: dict[str, Service] = {
         cost_usd=_pangram_cost,
         price="$0.05 per started 100 words (vendor's price page, 23 Dec 2026)",
         keeps=(
-            "Pangram stores submitted text in the United States until you delete it from "
-            "your account's history, and says it does not train on it (its own pages, "
-            "23 Dec 2026)"
+            "Pangram stores submitted text in the United States until you ask for its "
+            "deletion or 365 days after your license expires, whichever comes first, and "
+            "says it does not train on it (its own pages, 23 Dec 2026)"
         ),
         min_words=50,
     )
@@ -410,8 +485,12 @@ def _service(service: str | Service) -> Service:
 
 
 def _key(service: Service, settings: _Settings) -> str | None:
-    """The key, from the environment first and the configuration second."""
-    return (os.environ.get(service.key_env) or settings.api_key or "").strip() or None
+    """The key: the one in the user's file, or failing that the environment's.
+
+    The file wins because it is deliberate. A variable may have been set by a project the
+    user only happens to be in, and would bill (and show the text to) that key's owner.
+    """
+    return (settings.api_key or os.environ.get(service.key_env) or "").strip() or None
 
 
 def missing_for(service: str | Service, *, surface: str) -> list[str]:
@@ -442,8 +521,8 @@ def missing_for(service: str | Service, *, surface: str) -> list[str]:
         )
     if not _key(service, settings):
         missing.append(
-            f"there is no API key. Set {service.key_env}, or `api_key` under "
-            f"`outside: {service.name}:` in {CONFIG_SHOWN}"
+            f"there is no API key. Set `api_key` under `outside: {service.name}:` in "
+            f"{CONFIG_SHOWN}, or {service.key_env} in the environment"
         )
     return missing
 
@@ -495,7 +574,7 @@ def preview(service: str | Service, text: str, *, surface: str | None = None) ->
         "url": request.url,
         "headers": {
             "content-type": "application/json",
-            service.key_header: f"<your key, from {service.key_env} or the configuration>",
+            service.key_header: f"<your key, from the configuration or {service.key_env}>",
         },
         "body": dict(request.body or {}),
         "n_chars": len(text),
@@ -526,7 +605,36 @@ def http_transport(request: Request, timeout: float) -> Any:
 
     The default for ``transport=``. Redirects are not followed, because the key and the
     text would go along to whatever host the redirect names.
+
+    ``timeout`` bounds the whole exchange, looking up the name included. A socket's own
+    timeout cannot do that, since it starts again with every byte that arrives, so the
+    exchange runs in a thread that is abandoned when the time is up.
     """
+    outcome: list[tuple[Any, Exception | None]] = []
+
+    def exchange() -> None:
+        try:
+            outcome.append((_exchange(request, timeout), None))
+        except Exception as e:  # noqa: BLE001 -- raised again below, in the caller
+            outcome.append((None, e))
+
+    thread = threading.Thread(target=exchange, name="ductus-outside", daemon=True)
+    thread.start()
+    thread.join(timeout)
+    if not outcome:
+        raise ServiceFailed(_too_slow(timeout))
+    answer, error = outcome[0]
+    if error is not None:
+        raise error
+    return answer
+
+
+def _too_slow(timeout: float) -> str:
+    return f"no answer within {timeout:.0f} seconds"
+
+
+def _exchange(request: Request, timeout: float) -> Any:
+    """The request itself. ``timeout`` here is per read; the caller holds the deadline."""
     import json
     import urllib.error
     import urllib.request
@@ -558,10 +666,10 @@ def http_transport(request: Request, timeout: float) -> Any:
     except urllib.error.HTTPError as e:
         raise ServiceFailed(_STATUS.get(e.code, f"it answered HTTP {e.code}")) from None
     except TimeoutError:
-        raise ServiceFailed(f"no answer within {timeout:.0f} seconds") from None
+        raise ServiceFailed(_too_slow(timeout)) from None
     except OSError as e:
         if isinstance(getattr(e, "reason", None), TimeoutError):  # how urllib wraps it
-            raise ServiceFailed(f"no answer within {timeout:.0f} seconds") from None
+            raise ServiceFailed(_too_slow(timeout)) from None
         raise ServiceFailed("it could not be reached") from None
     return json.loads(b"".join(chunks))
 
@@ -575,14 +683,18 @@ def _ask(
     transport: Callable[[Request, float], Any],
     clock: Callable[[], float],
     sleep: Callable[[float], None],
-) -> tuple[Answer, list[tuple[int, int, Passage]]]:
-    """One question: the answer and where its passages are, or :class:`ServiceFailed`."""
+) -> tuple[dict[str, Any], list[tuple[int, int, Passage]]]:
+    """One question: what to disclose of the answer, and its passages placed in ``text``.
+
+    Everything that reads the answer happens in here, so that whatever is wrong with it
+    comes out as a :class:`ServiceFailed`.
+    """
     deadline = clock() + timeout
 
     def call(request: Request) -> Any:
         left = deadline - clock()
         if left <= 0:
-            raise ServiceFailed(f"no answer within {timeout:.0f} seconds")
+            raise ServiceFailed(_too_slow(timeout))
         headers = {**request.headers, service.key_header: key}
         return transport(replace(request, headers=headers), left)
 
@@ -592,7 +704,16 @@ def _ask(
     try:
         answer = service.read(call(service.request(text)), call, wait)
         found = [(_place(text, p), p) for p in answer.passages]
-        return answer, [(at[0], at[1], p) for at, p in found if at]
+        placed = [(at[0], at[1], p) for at, p in found if at]
+        said: dict[str, int] = {}
+        for _, _, p in placed:
+            said[p.said] = said.get(p.said, 0) + 1
+        return {
+            "status": "answered",
+            "version": re.sub(r"[^\w.-]", "", str(answer.version))[:20],
+            "said": said,
+            "left_out": len(found) - len(placed) + answer.unread,
+        }, placed
     except ServiceFailed:
         raise
     except Exception as e:  # noqa: BLE001 -- the boundary with somebody else's machine
@@ -626,8 +747,8 @@ def _place(text: str, passage: Passage) -> tuple[int, int] | None:
     """Where ``passage`` is in ``text``, by its words; ``None`` if that is not certain.
 
     A service may tidy the text before reading it, so its offsets are believed only
-    where they land on the very words it quoted. Otherwise the words are searched for,
-    whatever the white space between them, and must occur exactly once.
+    where they are real offsets and land on the very words it quoted. Otherwise the words
+    are searched for, whatever the white space between them, and must occur exactly once.
 
     >>> p = Passage("two three", 0, 9, "AI", "machine", "strong")
     >>> _place("one two  three", p)
@@ -635,9 +756,15 @@ def _place(text: str, passage: Passage) -> tuple[int, int] | None:
     >>> _place("two three, two three, two", replace(p, start=5)) is None
     True
     """
-    if passage.quote and text[passage.start : passage.end] == passage.quote:
-        return passage.start, passage.end
-    pattern = r"\s+".join(map(re.escape, passage.quote.split()))
+    quote, start, end = passage.quote, passage.start, passage.end
+    if not isinstance(quote, str) or not isinstance(passage.said, str):
+        return None
+    if passage.direction not in DIRECTIONS or passage.band not in _BAND_ORDER:
+        return None
+    offsets = type(start) is int and type(end) is int and 0 <= start < end <= len(text)
+    if offsets and text[start:end] == quote:
+        return start, end
+    pattern = r"\s+".join(map(re.escape, quote.split()))
     found = [m.span() for m in re.finditer(pattern, text)] if pattern else []
     return found[0] if len(found) == 1 else None
 
@@ -652,32 +779,49 @@ def _signal(
 ) -> Signal | None:
     """The service's one opinion about ``span``, or ``None``.
 
-    One signal at most. A service's passages may overlap, and adding them up would count
-    a single opinion as several pieces of evidence. The direction that covers more than
-    half of what was labelled here, and at least half of the span, is the one reported,
-    in the weakest band it was given.
+    One signal at most: a service's passages may overlap, and adding them up would count
+    a single opinion as several pieces of evidence. So the span is cut wherever a passage
+    starts or ends, and each piece counts once, for the direction it was given. A piece
+    given two directions counts for neither.
+
+    The direction reported covers more than half of what was labelled here, and at least
+    half of the span, in the weakest band it was given. The signal is anchored to its
+    longest unbroken stretch, so it never quotes words the service said something else
+    about.
     """
     here = [
-        (min(end, span.end) - max(start, span.start), start, end, p)
+        (max(start, span.start), min(end, span.end), p)
         for start, end, p in placed
         if start < span.end and end > span.start
     ]
+    cuts = sorted({at for start, end, _ in here for at in (start, end)})
+    labelled = 0
     cover: dict[str, int] = {}
-    for n, _, _, p in here:
-        cover[p.direction] = cover.get(p.direction, 0) + n
+    runs: dict[str, list[tuple[int, int]]] = {}
+    for start, end in pairwise(cuts):
+        given = {p.direction for s, e, p in here if s <= start and end <= e}
+        labelled += (end - start) if given else 0
+        if len(given) != 1:
+            continue
+        [direction] = given
+        cover[direction] = cover.get(direction, 0) + end - start
+        found = runs.setdefault(direction, [])
+        if found and not text[found[-1][1] : start].strip():
+            found[-1] = (found[-1][0], end)  # nothing but white space in between
+        else:
+            found.append((start, end))
     if not cover:
         return None
     direction, n = max(cover.items(), key=lambda kv: kv[1])
-    if 2 * n <= sum(cover.values()) or 2 * n < span.length:
+    if 2 * n <= labelled or 2 * n < span.length:
         return None
-    mine = [h for h in here if h[3].direction == direction]
-    band = min((h[3].band for h in mine), key=_BAND_ORDER.index)
+    mine = [h for h in here if h[2].direction == direction]
+    band = min((p.band for _, _, p in mine), key=_BAND_ORDER.index)
     weight = WEIGHTS.get((direction, band))
     if weight is None:
         return None
-    start = max(span.start, min(h[1] for h in mine))
-    end = min(span.end, max(h[2] for h in mine))
-    said = mine[0][3].said
+    start, end = max(runs[direction], key=lambda run: run[1] - run[0])
+    said = next(p.said for s, e, p in mine if s < end and e > start)
     who = f"{service.title} {version}".strip()
     return Signal(
         name="outside-label",
@@ -711,7 +855,8 @@ def outside_detector(
     nothing missing. There is no argument that grants permission: only the user's file
     does.
 
-    The text is sent once however many spans are asked about. A service that fails
+    Each text is sent once, however many spans are asked about and in whatever order. A
+    service that fails
     yields no signals and never raises, so the rest of the reading stands;
     ``detector.disclosure(text)`` says what was sent and what came of it, and
     :func:`ductus.gauge` puts that in ``report.meta["outside"]``.
@@ -729,7 +874,7 @@ def outside_detector(
     key = _key(service, settings) or ""
     max_chars, timeout = _limits(service, settings)
     lock = threading.Lock()
-    last: list[tuple[str, dict[str, Any], list[tuple[int, int, Passage]]]] = []
+    asked: dict[bytes, tuple[dict[str, Any], list[tuple[int, int, Passage]]]] = {}
 
     def ask(text: str) -> tuple[dict[str, Any], list[tuple[int, int, Passage]]]:
         why = _unsendable(service, text, max_chars)
@@ -749,11 +894,12 @@ def outside_detector(
             "version": "",
             "said": {},
             "left_out": 0,
+            "in_document_verdict": False,
         }
         if why:
             return facts, []
         try:
-            answer, placed = _ask(
+            learned, placed = _ask(
                 service,
                 text,
                 key=key,
@@ -764,22 +910,14 @@ def outside_detector(
             )
         except ServiceFailed as e:
             return {**facts, "status": "failed", "why": str(e)}, []
-        said: dict[str, int] = {}
-        for _, _, p in placed:
-            said[p.said] = said.get(p.said, 0) + 1
-        return {
-            **facts,
-            "status": "answered",
-            "version": re.sub(r"[^\w.-]", "", answer.version)[:20],
-            "said": said,
-            "left_out": len(answer.passages) - len(placed) + answer.unread,
-        }, placed
+        return {**facts, **learned}, placed
 
     def ask_once(text: str) -> tuple[dict[str, Any], list[tuple[int, int, Passage]]]:
+        key_of = hashlib.sha256(text.encode("utf-8", "surrogatepass")).digest()
         with lock:
-            if not last or last[0][0] != text:
-                last[:] = [(text, *ask(text))]
-            return last[0][1], last[0][2]
+            if key_of not in asked:
+                asked[key_of] = ask(text)
+            return asked[key_of]
 
     def detector(text: str, span: Span) -> Iterator[Signal]:
         facts, placed = ask_once(text)

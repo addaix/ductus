@@ -10,7 +10,7 @@ ductus install-skills --write              # link the skills into ~/.claude
 
 import cw
 
-from ductus.outside import OutsideRefused, calling_from
+from ductus.outside import OutsideRefused, SentThenFailed, calling_from
 from ductus.tools import _dispatch_funcs
 
 
@@ -18,8 +18,9 @@ def main() -> int:
     with calling_from("cli"):
         try:
             return cw.dispatch(_dispatch_funcs)
-        except OutsideRefused as e:
-            # The one refusal whose whole point is telling the user what to do next.
+        except (OutsideRefused, SentThenFailed) as e:
+            # Two errors whose whole point is telling the user something: what to do
+            # next, and that the text has already gone.
             raise SystemExit(f"ductus: {e}") from None
 
 

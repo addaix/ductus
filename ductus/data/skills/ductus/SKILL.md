@@ -52,7 +52,7 @@ The `ductus` command sends nothing anywhere, with one exception that is off by d
 - Before using one, run `ductus would-send <file> pangram`, which sends nothing, and tell the user what would go, where, the estimated cost and what is kept.
 - If it is refused, pass on what the message says. **Do not edit `~/.config/ductus/config.yaml` yourself**, and do not look for another way to reach the service: switching it on is the user's decision.
 - If the text belongs to someone else, or is private, say so before anything is sent.
-- In the write-up, say that the text was sent and to whom. Its label is an opinion without reasons, not a confirmation, and never turn it into a percentage.
+- In the write-up, say that the text was sent and to whom, and that the document verdict does not include the service. Its label is an opinion without reasons, not a confirmation, and never turn it into a percentage.
 
 ## Reading the output
 

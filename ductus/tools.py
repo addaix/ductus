@@ -31,12 +31,17 @@ import os
 from collections.abc import Sequence
 from typing import Any
 
-from ductus.base import Signal, Span
+from ductus.base import Report, Signal, Span
 from ductus.consensus import DEFAULT_K, anchor_judgment, consensus, consensus_signals
 from ductus.consensus import pooled as _pooled
 from ductus.core import gauge as _gauge
 from ductus.detect import DETECTORS
-from ductus.outside import UNDECLARED, calling_from, current_surface
+from ductus.outside import (
+    UNDECLARED,
+    calling_from,
+    current_surface,
+    saying_it_was_sent,
+)
 from ductus.outside import preview as _preview
 from ductus.render import to_html, to_json, to_markdown
 from ductus.segment import SEGMENTERS
@@ -331,17 +336,40 @@ def gauge(
         raise ValueError(
             "baseline compares a multi-reader consensus; give judgments at least twice"
         )
+    meta = {} if reading is None else {"readers": reading}
+    if baseline is not None:
+        meta["baseline"] = _compared(reading, baseline)
+    if out:
+        _refuse_if_unwritable(out)
     # A verb does not know who called it. A surface that did not say what it is may be a
     # server somebody built from the verb list, so it gets no outside services.
     with calling_from(current_surface(UNDECLARED)):
         report = _gauge(
             text, segmenter=segmenter, detectors=detectors, extra_signals=extra
         )
-    if reading is not None:
-        meta = {**report.meta, "readers": reading}
-        if baseline is not None:
-            meta["baseline"] = _compared(reading, baseline)
-        report = dataclasses.replace(report, meta=meta)
+    report = dataclasses.replace(report, meta={**report.meta, **meta})
+    # Everything that could be checked was, above. If this fails all the same (a full
+    # disk), there is no report to say that the text was sent, so the error has to.
+    with saying_it_was_sent(report.meta.get("outside", ())):
+        return _rendered(report, text=text, format=format, out=out, title=title)
+
+
+def _refuse_if_unwritable(out: str) -> None:
+    """Raise now what opening ``out`` for writing would raise later, creating nothing."""
+    if os.path.exists(out):
+        with open(out, "a", encoding="utf-8"):
+            return
+    where = os.path.dirname(out) or "."
+    if not os.path.isdir(where):
+        raise FileNotFoundError(f"cannot write {out}: there is no folder {where}")
+    if not os.access(where, os.W_OK | os.X_OK):
+        raise PermissionError(f"cannot write {out}: the folder {where} is read-only")
+
+
+def _rendered(
+    report: Report, *, text: str, format: str, out: str | None, title: str | None
+) -> str:
+    """The report as ``format``, or, with ``out``, written there and summed up."""
     # Only override when asked: each renderer owns its own default title.
     titled = {} if title is None else {"title": title}
 
@@ -361,7 +389,8 @@ def gauge(
             f"wrote {out} ({len(rendered)} bytes) -- {report.document.label}, "
             f"lean {report.document.lean:+.2f}, {len(report.signals)} signal(s)"
             + "".join(
-                f"; the text was sent to {o['title']} ({o['status']})"
+                f"; the text was sent to {o['title']} ({o['status']}), which is not part "
+                "of that label"
                 for o in report.meta.get("outside", ())
                 if o["text_left_this_machine"]
             )

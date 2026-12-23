@@ -45,9 +45,11 @@ from __future__ import annotations
 import hashlib
 import warnings
 from collections.abc import Callable, Iterable, Iterator, Sequence
+from dataclasses import replace
 
 from ductus.base import Report, Segment, Signal, Span
 from ductus.detect import detectors_from
+from ductus.outside import saying_it_was_sent
 from ductus.score import density_aggregate as default_aggregate
 from ductus.score import roll_up
 from ductus.segment import spans_of
@@ -75,30 +77,93 @@ def iter_segments(
     (2, 'leans-machine')
     """
     fns, _ = detectors_from(detectors)
-    injected = tuple(extra_signals)
-    for span in spans_of(text, segmenter):
-        signals: list[Signal] = []
-        for fn in fns:
-            signals.extend(fn(text, span))
-        for s in injected:
-            if s.span is None or span.contains(s.span):
-                signals.append(s)
-        signals.sort(key=lambda s: (s.span.start if s.span else span.start, s.name))
-        lean, strength, label = aggregate(signals, n_chars=span.length)
-        yield Segment(
-            span=span, signals=tuple(signals), lean=lean, strength=strength, label=label
-        )
-    for facts in _disclosures([fn for fn in fns if fn not in (detectors or ())], text):
+    here, elsewhere = _split(fns)
+    segments = _local_segments(
+        text,
+        segmenter=segmenter,
+        detectors=here,
+        aggregate=aggregate,
+        extra_signals=extra_signals,
+    )
+    if not elsewhere:
+        yield from segments
+        return
+    segments, disclosed = _with_outside(
+        text, tuple(segments), detectors=elsewhere, aggregate=aggregate
+    )
+    for facts in disclosed:
         if facts["status"] != "answered":
             warnings.warn(
                 f"nothing from {facts['title']} is in these segments: {facts['why']}",
                 stacklevel=2,
             )
+    yield from segments
 
 
-def _disclosures(fns: Iterable[Callable], text: str) -> list[dict]:
-    """What each detector that sends text elsewhere has to say about having done so."""
-    return [fn.disclosure(text) for fn in fns if hasattr(fn, "disclosure")]
+def _split(fns: Iterable[Callable]) -> tuple[list[Callable], list[Callable]]:
+    """The detectors that run here, and the ones that send the text elsewhere."""
+    here, elsewhere = [], []
+    for fn in fns:
+        (elsewhere if hasattr(fn, "disclosure") else here).append(fn)
+    return here, elsewhere
+
+
+def _in_order(signals: Iterable[Signal], span: Span) -> tuple[Signal, ...]:
+    return tuple(
+        sorted(signals, key=lambda s: (s.span.start if s.span else span.start, s.name))
+    )
+
+
+def _local_segments(
+    text: str,
+    *,
+    segmenter: str | Callable[[str], Iterator[Span]],
+    detectors: Sequence[Callable],
+    aggregate: Aggregator,
+    extra_signals: Iterable[Signal],
+) -> Iterator[Segment]:
+    """The segments, scored on the evidence gathered on this machine."""
+    injected = tuple(extra_signals)
+    for span in spans_of(text, segmenter):
+        found: list[Signal] = []
+        for fn in detectors:
+            found.extend(fn(text, span))
+        found += [s for s in injected if s.span is None or span.contains(s.span)]
+        signals = _in_order(found, span)
+        lean, strength, label = aggregate(signals, n_chars=span.length)
+        yield Segment(
+            span=span, signals=signals, lean=lean, strength=strength, label=label
+        )
+
+
+def _with_outside(
+    text: str,
+    segments: tuple[Segment, ...],
+    *,
+    detectors: Sequence[Callable],
+    aggregate: Aggregator,
+) -> tuple[tuple[Segment, ...], list[dict]]:
+    """``segments`` with the outside services' signals added, and what to disclose.
+
+    It takes finished segments on purpose: whatever can fail on this machine has then had
+    its chance to, before anything is sent. An error after that says what was sent.
+    """
+
+    def rescored(segment: Segment) -> Segment:
+        more = [s for fn in detectors for s in fn(text, segment.span)]
+        if not more:
+            return segment
+        signals = _in_order((*segment.signals, *more), segment.span)
+        lean, strength, label = aggregate(signals, n_chars=segment.span.length)
+        return replace(
+            segment, signals=signals, lean=lean, strength=strength, label=label
+        )
+
+    disclosed: list[dict] = []
+    with saying_it_was_sent(disclosed):
+        for fn in detectors:
+            disclosed.append(fn.disclosure(text))
+        return tuple(map(rescored, segments)), disclosed
 
 
 def gauge(
@@ -123,6 +188,11 @@ def gauge(
     The segments themselves are untouched by this, and remain the better evidence: a
     flagged sentence says much more than a flagged document.
 
+    **An outside service never counts in the document verdict** (:mod:`ductus.outside`).
+    Its signals show, and weigh in the segments they are about, but one label over a whole
+    text would otherwise decide the verdict alone, and how often such a service is wrong
+    has not been measured here. The verdict is what this package's own evidence says.
+
     >>> r = gauge("It is important to note that this is a robust tapestry.")
     >>> r.document.lean > 0 and r.n_chars == 55
     True
@@ -130,11 +200,13 @@ def gauge(
     ('paragraph', 4)
     """
     fns, names = detectors_from(detectors)
-    segments = tuple(
-        iter_segments(
+    here, elsewhere = _split(fns)
+    sha256 = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    segments = local = tuple(
+        _local_segments(
             text,
             segmenter=segmenter,
-            detectors=fns,  # resolved once, so an outside service is asked once
+            detectors=here,
             aggregate=aggregate,
             extra_signals=extra_signals,
         )
@@ -142,7 +214,7 @@ def gauge(
     # The document verdict is a function of the SEGMENT verdicts, not of the pooled
     # signals. Pooling is what made a long human document more likely to be accused
     # for being long; see misc/docs/document-verdict-decision.md.
-    lean, strength, label = roll_up(segments, n_chars=len(text))
+    lean, strength, label = roll_up(local, n_chars=len(text))
     document = Segment(
         span=Span.of(text, 0, len(text), level="document"),
         signals=(),
@@ -150,9 +222,13 @@ def gauge(
         strength=strength,
         label=label,
     )
-    outside = _disclosures(fns, text)
+    meta = {}
+    if elsewhere:  # last, so that nothing of ours can fail once the text has gone
+        segments, meta["outside"] = _with_outside(
+            text, local, detectors=elsewhere, aggregate=aggregate
+        )
     return Report(
-        text_sha256=hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        text_sha256=sha256,
         n_chars=len(text),
         document=document,
         segments=segments,
@@ -163,5 +239,5 @@ def gauge(
         # is more than one scorer, and two reports that do not say which one ran are
         # not comparable. See misc/docs/what-calibration-means-here.md.
         calibration=f"uncalibrated ({getattr(aggregate, '__name__', 'custom')})",
-        meta={"outside": outside} if outside else {},
+        meta=meta,
     )

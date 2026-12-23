@@ -124,6 +124,21 @@ def _readers_facts(meta: dict[str, Any]) -> tuple[list[list[str]], list[str]] | 
     return rows, lines
 
 
+def _beside_the_verdict(meta: dict[str, Any]) -> list[str]:
+    """One sentence per outside service that answered: the verdict is not about it.
+
+    It stands next to the document's label, because that is where a reader would
+    otherwise take the two for one finding, or wonder why they disagree.
+    """
+    return [
+        f"**{o['title']} is not part of this verdict.** It labelled: "
+        + (", ".join(f"{n} '{label}'" for label, n in o["said"].items()) or "nothing")
+        + "."
+        for o in meta.get("outside", ())
+        if o["status"] == "answered"
+    ]
+
+
 def _outside_facts(meta: dict[str, Any]) -> list[str]:
     """What left the machine, one paragraph per outside service, or an empty list.
 
@@ -161,7 +176,8 @@ def _outside_facts(meta: dict[str, Any]) -> list[str]:
                 )
             parts.append(
                 "Those labels are its opinion, given without reasons, and the error "
-                "rates measured for ductus do not cover them."
+                "rates measured for ductus do not cover them. They weigh in the segments "
+                "they are about and never in the document verdict."
             )
         out.append(" ".join(parts))
     return out
@@ -197,8 +213,10 @@ def to_markdown(
     doc = report.document
     flagged = [s for s in report.segments if s.signals]
     by_dir: dict[str, float] = {}
+    services = {o["service"] for o in report.meta.get("outside", ())}
     for s in report.signals:
-        by_dir[s.direction] = by_dir.get(s.direction, 0.0) + s.weight
+        if s.detector not in services:  # the weights behind the verdict above them
+            by_dir[s.direction] = by_dir.get(s.direction, 0.0) + s.weight
 
     out: list[str] = [f"# {title}", ""]
     out.append(
@@ -206,6 +224,8 @@ def to_markdown(
         f"over {len(report.segments)} {report.segmenter}(s) of {report.n_chars} characters."
     )
     out.append("")
+    for line in _beside_the_verdict(report.meta):
+        out += [line, ""]
     out.append(
         "Weight by direction: "
         + ", ".join(f"{k} {v:.2f}" for k, v in sorted(by_dir.items()))
@@ -546,7 +566,12 @@ def to_html(
         '<span class="chip"><span class="sw m"></span> machine-leaning</span>'
         '<span class="chip"><span class="sw h"></span> human-leaning</span>'
         f'<span class="chip">document: <b>&nbsp;{doc.label}</b> '
-        f"({doc.lean:+.2f}, strength {doc.strength:.2f})</span></div></header>"
+        f"({doc.lean:+.2f}, strength {doc.strength:.2f})</span></div>"
+        + "".join(
+            f'<p class="sub">{_bold(line)}</p>'
+            for line in _beside_the_verdict(report.meta)
+        )
+        + "</header>"
         f"<main>{_outside_section(report)}{_readers_section(report)}"
         f'{"".join(body)}{_ranked_section(report)}</main><aside id="tip"></aside>'
         f"<footer><p><b>{_DISCLAIMER}</b></p>"

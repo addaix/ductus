@@ -12,8 +12,11 @@ import contextlib
 import email.message
 import io
 import json
+import os
 import subprocess
 import sys
+import threading
+import time
 from dataclasses import replace
 
 import pytest
@@ -106,6 +109,8 @@ def config(tmp_path, monkeypatch):
     def write(content):
         text = content if isinstance(content, str) else json.dumps(content)
         path.write_text(text, encoding="utf-8")
+        path.chmod(0o600)  # whatever the umask of the machine running this
+        return path
 
     return write
 
@@ -378,16 +383,16 @@ def test_an_unexpected_shape_is_off_or_refused(content, config, service, monkeyp
 # ------------------------------------------------------------------------------ the key
 
 
-def test_the_key_can_come_from_the_configuration_and_the_environment_wins(
-    config, service, monkeypatch
-):
+def test_the_key_in_the_file_wins_over_the_environment(config, service, monkeypatch):
+    """A variable may come from a project the user is only visiting."""
+    monkeypatch.setenv("PANGRAM_API_KEY", "somebody-elses")
     config({"outside": {"pangram": {"enabled": True, "api_key": "from-the-file"}}})
     ductus.gauge(TEXT, detectors=["pangram"])
     assert {r.headers["x-api-key"] for r in service.requests} == {"from-the-file"}
     service.requests.clear()
-    monkeypatch.setenv("PANGRAM_API_KEY", KEY)
+    config({"outside": {"pangram": {"enabled": True}}})
     ductus.gauge(TEXT, detectors=["pangram"])
-    assert {r.headers["x-api-key"] for r in service.requests} == {KEY}
+    assert {r.headers["x-api-key"] for r in service.requests} == {"somebody-elses"}
 
 
 @pytest.mark.parametrize(
@@ -538,7 +543,7 @@ def test_the_summary_line_of_a_written_report_says_so_too(allowed, tmp_path):
         line = ductus.tools.gauge(
             TEXT, detectors="tells,pangram", out=str(tmp_path / "r.md")
         )
-    assert "the text was sent to Pangram (answered)" in line
+    assert "the text was sent to Pangram (answered), which is not part of that" in line
 
 
 def test_a_multi_reader_report_keeps_the_disclosure(allowed):
@@ -579,9 +584,8 @@ def test_a_failure_is_not_retried_for_every_segment(allowed, service):
         (None, "TypeError"),
         ([1, 2], "TypeError"),
         ({"stage": "STAGE_SUCCESS"}, "KeyError"),
-        (success({"label": "AI-Generated"}), "KeyError"),
-        (success(window(SECOND) | {"start_index": "x"}), "TypeError"),
-        (success(window(SECOND) | {"text": None}), "AttributeError"),
+        (success("not a window"), "AttributeError"),
+        (success(window(SECOND) | {"label": ["AI-Generated"]}), "TypeError"),
     ],
     ids=lambda x: type(x).__name__ if not isinstance(x, str) else "",
 )
@@ -721,6 +725,263 @@ def test_assisted_is_not_an_accusation(allowed, service):
     assert report.segments[1].lean == 0
 
 
+# --------------------------------------------------------- after the text has been sent
+
+
+def test_everything_local_runs_before_anything_is_sent(allowed, service, tmp_path):
+    """An error that could have come first must not cost the user a request."""
+
+    def broken(text, span):
+        raise RuntimeError("a local detector broke")
+
+    def bad_score(signals, *, n_chars):
+        raise ZeroDivisionError
+
+    for order in (["pangram", broken], [broken, "pangram"]):
+        with pytest.raises(RuntimeError, match="a local detector broke"):
+            ductus.gauge(TEXT, detectors=order)
+        with pytest.raises(RuntimeError, match="a local detector broke"):
+            list(ductus.iter_segments(TEXT, detectors=order))
+    with pytest.raises(ZeroDivisionError):
+        ductus.gauge(TEXT, detectors=["pangram"], aggregate=bad_score)
+    with pytest.raises(UnicodeEncodeError):
+        ductus.gauge(TEXT + " \ud800", detectors=["pangram"])
+    with outside.calling_from("cli"):
+        with pytest.raises(FileNotFoundError):
+            ductus.tools.gauge(
+                TEXT, detectors="pangram", out=str(tmp_path / "missing" / "r.md")
+            )
+        with pytest.raises(ValueError, match="baseline must be"):
+            ductus.tools.gauge(
+                TEXT, detectors="pangram", judgments=["[]", "[]"], baseline="junk"
+            )
+    assert service.requests == []
+
+
+def test_checking_the_output_leaves_nothing_behind(tmp_path):
+    out = tmp_path / "r.md"
+    with pytest.raises(KeyError):
+        ductus.tools.gauge(TEXT, detectors="no-such-detector", out=str(out))
+    assert not out.exists()
+    out.write_text("an earlier report")
+    with pytest.raises(KeyError):
+        ductus.tools.gauge(TEXT, detectors="no-such-detector", out=str(out))
+    assert out.read_text() == "an earlier report"
+
+
+def test_an_error_after_sending_says_the_text_was_sent(allowed, service, monkeypatch):
+    from ductus import tools
+    from ductus.outside import SentThenFailed
+
+    def breaks_on_a_service(signals, *, n_chars):
+        if any(s.detector == "pangram" for s in signals):
+            raise ZeroDivisionError("too late")
+        return 0.0, 0.0, "no-evidence"
+
+    already = "already sent to Pangram at text.external-api.pangram.com .*too late"
+    with pytest.raises(SentThenFailed, match=already) as e:
+        ductus.gauge(TEXT, detectors=["pangram"], aggregate=breaks_on_a_service)
+    assert e.value.outside[0]["estimated_cost_usd"] == 0.05
+    assert isinstance(e.value.__cause__, ZeroDivisionError)
+
+    def full_disk(*args, **kwargs):
+        raise OSError("too late")
+
+    monkeypatch.setattr(tools, "to_markdown", full_disk)
+    with outside.calling_from("cli"):
+        with pytest.raises(SentThenFailed, match=already):
+            tools.gauge(TEXT, detectors="pangram")
+        with pytest.raises(OSError, match="^too late$"):
+            tools.gauge(TEXT)  # nothing was sent, so nothing to add
+
+
+def test_that_error_reaches_the_command_line_and_http(call, config, monkeypatch):
+    from ductus import tools
+
+    def broken(*args, **kwargs):
+        raise OSError("too late")
+
+    monkeypatch.setenv("PANGRAM_API_KEY", KEY)
+    config({"outside": {"pangram": {"enabled": True, "allow_from": ["http"]}}})
+    monkeypatch.setattr(tools, "to_markdown", broken)
+    with pytest.raises(SystemExit, match="already sent to Pangram"):
+        call("cli", ["pangram"])
+    response = call("http", ["pangram"])
+    assert response.status_code == 500
+    assert "already sent to Pangram" in response.json()["detail"]
+
+
+# --------------------------------------------------- malformed offsets and mixed labels
+
+
+@pytest.mark.parametrize(
+    "offsets",
+    [
+        {"start_index": None, "end_index": None},
+        {"end_index": None},
+        {"start_index": -len(SECOND)},
+        {"start_index": "161"},
+        {"start_index": 161.0},
+        {"start_index": True},
+        {"start_index": 300, "end_index": 200},
+        {"end_index": 10**9},
+    ],
+    ids=str,
+)
+def test_bad_offsets_fall_back_to_the_words(offsets, allowed, service):
+    service.results = [success(window(SECOND) | offsets)]
+    report = ductus.gauge(TEXT, detectors=["pangram"])
+    [signal] = report.signals
+    assert (signal.span.start, signal.span.end) == (TEXT.index(SECOND), len(TEXT))
+    assert report.meta["outside"][0]["left_out"] == 0
+
+
+@pytest.mark.parametrize("offset", [None, -5, 0])
+def test_a_window_over_the_whole_text_needs_no_offsets(offset, allowed, service):
+    service.results = [success(window(TEXT) | {"start_index": offset, "end_index": None})]
+    report = ductus.gauge(TEXT, detectors=["pangram"])
+    assert [s.span.quote for s in report.signals] == [FIRST, SECOND]
+
+
+@pytest.mark.parametrize("quote", [None, "", 7, ["a"]], ids=str)
+def test_a_window_without_words_is_left_out(quote, allowed, service):
+    service.results = [success(window(SECOND), window(FIRST) | {"text": quote})]
+    report = ductus.gauge(TEXT, detectors=["default", "pangram"])
+    [facts] = report.meta["outside"]
+    assert (facts["status"], facts["left_out"]) == ("answered", 1)
+
+
+def test_a_signal_never_quotes_what_was_labelled_otherwise(allowed, service):
+    """Machine, human, machine: the ends are not one stretch around the middle."""
+    text = " ".join(f"word{i}" for i in range(60))
+    a, b = text[:180], text[-150:]
+    middle = text[180:-150]
+    service.results = [
+        success(
+            window(a, text=text),
+            window(middle, label="Human Written", text=text),
+            window(b, text=text),
+        )
+    ]
+    [signal] = ductus.gauge(text, detectors=["pangram"]).signals
+    assert signal.direction == "machine"
+    assert signal.span.quote == a
+
+
+def test_the_same_passage_twice_covers_it_once(allowed, service):
+    """150 of 409 characters, said twice, is not most of the segment."""
+    text = " ".join(f"word{i}" for i in range(60))
+    twice = window(text[:150], text=text)
+    service.results = [success(twice, twice)]
+    assert ductus.gauge(text, detectors=["pangram"]).signals == ()
+
+
+def test_adjoining_passages_are_one_stretch(allowed, service):
+    cut = SECOND.index("fostering")
+    parts = [SECOND[:cut].strip(), SECOND[cut:]]
+    service.results = [success(*map(window, parts))]
+    [signal] = ductus.gauge(TEXT, detectors=["pangram"]).signals
+    assert signal.span.quote == SECOND
+
+
+# ----------------------------------------------------------------- the document verdict
+
+
+@pytest.mark.parametrize("label", ["AI-Generated", "Human Written", "AI-Assisted"])
+@pytest.mark.parametrize("segmenter", ["paragraph", "sentence", "document"])
+def test_a_service_never_counts_in_the_document_verdict(
+    segmenter, label, allowed, service
+):
+    """One label over a whole text would decide it alone."""
+    for text in (TEXT, "\n\n".join(f"{FIRST} Item {i}." for i in range(8))):
+        service.results = [success(window(text, label=label, text=text))]
+        alone = ductus.gauge(text, segmenter=segmenter)
+        report = ductus.gauge(text, segmenter=segmenter, detectors=["default", "pangram"])
+        assert report.document == alone.document
+        assert any(s.detector == "pangram" for s in report.signals)
+        assert report.meta["outside"][0]["in_document_verdict"] is False
+
+
+@pytest.mark.parametrize("render", [ductus.to_markdown, ductus.to_html])
+def test_the_report_says_so_beside_the_verdict(render, allowed):
+    page = render(ductus.gauge(TEXT, detectors=["default", "pangram"]), text=TEXT)
+    said = page.index("Pangram is not part of this verdict.")
+    assert said < page.index("Outside services")
+    assert "'AI-Generated'" in page[said:].replace("&#x27;", "'")[:160]
+
+
+def test_the_weights_beside_the_verdict_are_the_ones_behind_it(allowed):
+    page = ductus.to_markdown(ductus.gauge(TEXT, detectors=["pangram"]), text=TEXT)
+    assert "Weight by direction: ." in page
+
+
+# --------------------------------------------------------- the configuration file itself
+
+
+@pytest.mark.skipif(not hasattr(os, "getuid"), reason="POSIX ownership")
+@pytest.mark.parametrize("mode", [0o620, 0o602, 0o666, 0o664])
+def test_a_file_others_can_write_gives_no_permission(mode, config, service, monkeypatch):
+    monkeypatch.setenv("PANGRAM_API_KEY", KEY)
+    config({"outside": {"pangram": {"enabled": True}}}).chmod(mode)
+    with pytest.raises(OutsideRefused, match="chmod 600"):
+        ductus.gauge(TEXT, detectors=["pangram"])
+    assert service.requests == []
+
+
+@pytest.mark.skipif(not hasattr(os, "getuid"), reason="POSIX ownership")
+def test_a_file_of_somebody_elses_gives_no_permission(config, service, monkeypatch):
+    monkeypatch.setenv("PANGRAM_API_KEY", KEY)
+    config({"outside": {"pangram": {"enabled": True}}})
+    monkeypatch.setattr(os, "getuid", lambda: -7)
+    with pytest.raises(OutsideRefused, match="another user"):
+        ductus.gauge(TEXT, detectors=["pangram"])
+    assert service.requests == []
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        f'outside: {{pangram: {{enabled: true, api_key: !!int "{KEY}"}}}}',
+        f'outside: {{pangram: {{enabled: true, api_key: !!timestamp "{KEY}"}}}}',
+        "[" * 5000 + KEY,
+    ],
+    ids=["int", "timestamp", "nested"],
+)
+def test_no_way_of_failing_to_read_the_file_quotes_it(content, config, service):
+    config(content)
+    with pytest.raises(OutsideRefused, match="could not be read") as e:
+        ductus.gauge(TEXT, detectors=["pangram"])
+    assert KEY not in str(e.value)
+    assert e.value.__suppress_context__
+
+
+# ------------------------------------------------------- a service built around the core
+
+
+def test_a_hand_built_mcp_tool_counts_as_mcp(mcp_server, allowed, service, config):
+    """It wraps the core function and declares nothing, so the request gives it away."""
+    from py2mcp import mk_mcp_server
+
+    def check(text: str, detectors: list[str]) -> str:
+        return ductus.to_json(ductus.gauge(text, detectors=detectors))
+
+    args = {"text": TEXT, "detectors": ["pangram"]}
+    with pytest.raises(Exception, match=r"allow_from: \[mcp\]"):
+        mcp_call(mk_mcp_server([check]), "check", args)
+    assert service.requests == []
+    config({"outside": {"pangram": {"enabled": True, "allow_from": ["mcp"]}}})
+    mcp_call(mk_mcp_server([check]), "check", args)
+    assert service.texts == [TEXT]
+
+
+def test_one_detector_keeps_its_answers_to_several_texts_apart(allowed, service):
+    detector = outside_detector("pangram")
+    other = TEXT + " And a last remark."
+    for text in (TEXT, other, TEXT, other):
+        detector.disclosure(text)
+    assert service.texts == [TEXT, other]
+
+
 # ------------------------------------------------------------------------- the transport
 
 
@@ -769,6 +1030,40 @@ def test_a_redirect_is_not_followed(status, https):
     with pytest.raises(ServiceFailed, match=str(status)):
         REAL_TRANSPORT(ASK, 5)
     assert len(seen) == 1
+
+
+@pytest.mark.parametrize("where", ["name lookup", "headers", "body"])
+def test_the_time_limit_covers_the_whole_exchange(where, https, monkeypatch):
+    """A socket's own timeout starts again with every byte, and skips the name lookup."""
+    import socket
+    import urllib.request
+
+    released = threading.Event()
+
+    def stall(*args, **kwargs):
+        released.wait(5)
+        raise OSError
+
+    class Drip(io.BytesIO):
+        def read(self, *args):
+            released.wait(5)
+            return b""
+
+    https()
+    if where == "name lookup":
+        monkeypatch.undo()  # the real https_open, which looks the name up first
+        monkeypatch.setattr(socket, "getaddrinfo", stall)
+    elif where == "headers":
+        monkeypatch.setattr(urllib.request.HTTPSHandler, "https_open", stall)
+    else:
+        monkeypatch.setattr(io, "BytesIO", Drip)
+    started = time.monotonic()
+    try:
+        with pytest.raises(ServiceFailed, match="no answer within"):
+            REAL_TRANSPORT(ASK, 0.2)
+        assert time.monotonic() - started < 2
+    finally:
+        released.set()
 
 
 def test_plain_http_is_refused():
