@@ -7,8 +7,8 @@
 | Seam | Current default | Built surfaces |
 |---|---|---|
 | `segmenter=` | `"paragraph"` (also `"sentence"`, `"document"`, or any callable) | **CLI** (`cw` over `tools._dispatch_funcs`), **agent skills** (`ductus/data/skills/`), **MCP** (`py2mcp` over the same list) |
-| `detectors=` | `tells`, `forensic`, `rhetoric`, `rhythm` — all deterministic, zero extra deps. `fast-detect-gpt` and `binoculars` ship in the `[local]` extra: registered, **opt-in**, off by default — see `misc/docs/phase-1-results.md` | MCP / HTTP / frontend: **questions answered, not built** — see `misc/docs/roadmap.md` |
-| `aggregate=` | `score.density_aggregate` — scores a **segment**. `score.aggregate` is the length-blind original, still exported. The **document** verdict is `score.roll_up` over the segment verdicts and is deliberately *not* a seam: replace it by rolling up `iter_segments()` yourself | |
+| `detectors=` | `tells`, `forensic`, `rhetoric`, `rhythm` — all deterministic, zero extra deps. `fast-detect-gpt` and `binoculars` ship in the `[local]` extra: registered, **opt-in**, off by default — see `misc/docs/phase-1-results.md`. `pangram` sends the text out and is not registered at all: see the outside-services invariant | MCP / HTTP / frontend: **questions answered, not built** — see `misc/docs/roadmap.md` |
+| `aggregate=` | `score.density_aggregate` — scores a **segment**. `score.aggregate` is the length-blind original, still exported. The **document** verdict is `score.roll_up` over the segment verdicts and is deliberately *not* a seam: replace it by rolling up `iter_segments()` yourself, **with local detectors only**: an outside service's signals weigh in those segments, so rolling them up would let it count in your document verdict, which `gauge()` never allows | |
 
 **NOT seams**, on purpose: report templates, arg parsing, the four dataclasses, the colour ramp, the tier→weight map.
 
@@ -20,6 +20,8 @@ segment.py   segmenters (the `segmenter=` seam); pure generators over exact offs
 tells.py     the catalogue: load_rules, iter_tell_matches, metrics  <- acquaint imports these
 detect.py    the four deterministic detectors (the `detectors=` seam) + the registry
 curvature.py Fast-DetectGPT and Binoculars ([local] extra, deferred torch import)
+outside.py   outside services (Pangram): permission, preview, transport, disclosure
+wire.py      the HTTPS request behind outside.py: one deadline, a line that can be cut, and whether the text got out
 score.py     (density_)aggregate() per segment; roll_up() per document. No percentage. Ever.
 core.py      iter_segments() streams, gauge() batches over it
 consensus.py several readers' judgments -> sentences >= k agree on, per 1,000 words; pooled() baselines
@@ -38,6 +40,9 @@ data/        tells.yaml, skills/, agents/
 - **A detector is a function, not a class.** `(text, span) -> Iterator[Signal]`. If yours needs a base class or a registry, it is not a detector yet.
 - **Nothing in `tools.py` prints or exits.** The CLI is `cw`; MCP is `py2mcp` string refs to the same functions.
 - **A surface never gets its own verb list.** `ductus/mcp.py` *derives* `TOOL_REFS` from `tools._dispatch_funcs`, so there is nothing to keep in sync and no parity test to write — a parity test between two surfaces means there are two implementations. A verb that changes the host declares it at its own definition with `@host_mutating`, and surfaces filter on that property rather than on a second list.
+- **Text leaves the machine only when the service is named in the call AND switched on in the user's own file.** Over MCP and HTTP the file must also list that surface in `allow_from`. `outside.missing_for` is the whole rule; the README has the table and `tests/test_outside.py` drives every cell through the real surfaces. So: a service goes in `outside.SERVICES`, never in `DETECTORS` or `DEFAULT_DETECTORS`; no environment variable, argument or default may grant permission or move the file; an API key is not consent; a new surface wraps its verbs in `outside.called_over(...)`, and one that does not is refused (a tool around `ductus.gauge` itself is recognised over MCP, but not over HTTP, nor in a thread pool of the tool's own). The file is read again before every send.
+- **An outside service never counts in the document verdict**, only in the segments its labels are about, and in none that is the whole text: `core.gauge` rolls up the local segments before it asks. It asks last, so nothing local can fail once the text has gone, and an error or a Ctrl-C after that names who has the text, or may have it. `text_left` is `yes`, `no` or `maybe`, noted by the transport as it writes; never assume.
+- **An adapter reads a service's labels, never its scores**, so no probability can leak into a report. Whatever a service or transport says when it fails is replaced by our own words: it may quote the text or the key.
 - **The core stays cheap to import.** `torch`/`transformers` live in the `[local]` extra behind deferred imports. `pyyaml` and `cw` are the only hard dependencies.
 - **With several readers, only their consensus enters the report.** One reader's flags vary more between readers than between rewrites (thorwhalen/ductus#20); what is scored is the sentences at least `k` readers flag, and a single `--judgments` keeps its original behaviour. A baseline is counts only -- the reference texts' sentences never leave `baseline()`.
 - **"No findings" is a weak result, not a clean bill**, and the renderers say so.

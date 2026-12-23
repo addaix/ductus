@@ -37,6 +37,7 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 from ductus import limits
+from ductus.outside import OutsideRefused, SentThenFailed, called_over
 from ductus.tools import _dispatch_funcs
 
 __all__ = [
@@ -78,6 +79,10 @@ The bias runs toward formal, fluent, essayistic prose, not toward simple prose. 
 the measured corpus the native-speaker control was the most-accused group.
 
 "No findings" is a weak result, not a clean bill.
+
+Naming an outside service in `detectors` sends the whole text to that company, and is
+refused (403) unless the configuration of the user running this server allows it over
+HTTP. `would_send` shows what would go, and sends nothing.
 """
 
 
@@ -184,7 +189,9 @@ def mk_app(
         ) from e
 
     routed = [_guard(fn) for fn in funcs] if guard_host_paths else list(funcs)
-    routed = [_as_http_error(fn) for fn in routed]
+    # Declared whatever `guard_host_paths` says: a loopback service that may read files
+    # by name has still not been allowed to send them to a company.
+    routed = [_as_http_error(called_over("http")(fn)) for fn in routed]
     app = _mk_app(routed, title=title, description=description, **qh_kwargs)
     _mount_ui(app, ui)
     return app
@@ -202,7 +209,8 @@ def _as_http_error(fn: Callable[..., Any]) -> Callable[..., Any]:
     of the reason, and a reader who is told the server crashed learns nothing.
 
     A model-based detector asked of a server without the ``[local]`` extra is a 501:
-    the request was valid, the server cannot do it, and the detail names the extra.
+    the request was valid, the server cannot do it, and the detail names the extra. An
+    outside service the user has not allowed over HTTP is a 403.
 
     A status code is an HTTP concern, so the translation lives in the HTTP adapter and
     the core keeps raising plain ``ValueError`` for every surface. One generic
@@ -219,6 +227,10 @@ def _as_http_error(fn: Callable[..., Any]) -> Callable[..., Any]:
     def translating(*args: Any, **kwargs: Any) -> Any:
         try:
             return fn(*args, **kwargs)
+        except OutsideRefused as e:
+            raise HTTPException(status_code=403, detail=str(e)) from e
+        except SentThenFailed as e:  # our failure, and the caller has to know what left
+            raise HTTPException(status_code=500, detail=str(e)) from e
         except ValueError as e:
             raise HTTPException(status_code=422, detail=str(e)) from e
         except ModelDetectorUnavailable as e:

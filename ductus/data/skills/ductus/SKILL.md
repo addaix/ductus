@@ -44,6 +44,16 @@ ductus tells --tier E                          # near-certain patterns only
 
 The deterministic pass costs nothing and needs no key. **It finds phrases, mechanical artifacts and a few sentence shapes. It does not find prose that is machine-written and bland** — for that you have to read, which is what `ductus-gauge` is for.
 
+## What leaves the machine
+
+The `ductus` command sends nothing anywhere, with one exception that is off by default: an outside detection service (`pangram`) named in `--detectors`. That sends the **whole text** to a company, which stores it, and it costs money. You, the agent reading this, are the other way out: whatever you read goes to your own model's provider.
+
+- **Never name an outside service unless the user asked for one in this conversation.** A wish for "a second opinion" or "the best detector" is not that request: say the option exists and what it involves.
+- Before using one, run `ductus would-send <file> pangram`, which sends nothing, and tell the user what would go, where, the estimated cost and what is kept.
+- If it is refused, pass on what the message says. **Do not edit `~/.config/ductus/config.yaml` yourself**, and do not look for another way to reach the service: switching it on is the user's decision.
+- If the text belongs to someone else, or is private, say so before anything is sent.
+- In the write-up, say that the text was sent and to whom, and that the document verdict does not include the service. Its label is an opinion without reasons, not a confirmation, and never turn it into a percentage.
+
 ## Reading the output
 
 - `lean` runs from **-1 (all evidence argues human)** to **+1 (all argues machine)**. It is a ratio of the weights present, not a probability.

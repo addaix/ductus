@@ -7,12 +7,12 @@ v1 is the core, the CLI and the agent skills. Every remaining piece is an **ADD 
 | # | Seam | v1 default (no new dependency) | Replacement, and where it already exists |
 |---|---|---|---|
 | 1 | `segmenter=` — how text is cut into scored units | `"paragraph"` (stdlib regex); `"sentence"` and `"document"` also ship | `imbed.fixed_step_chunker`, already in the local manifest |
-| 2 | `detectors=` — what produces evidence | four deterministic detectors: `tells`, `forensic`, `rhetoric`, `rhythm` | Fast-DetectGPT and Binoculars (both open, both MIT/BSD, `[local]` extra); Sapling and Pangram APIs (`[api]` extra) — see `research/detection-methods.md` |
+| 2 | `detectors=` — what produces evidence | four deterministic detectors: `tells`, `forensic`, `rhetoric`, `rhythm` | Fast-DetectGPT and Binoculars (both open, both MIT/BSD, `[local]` extra); Pangram's API, **built** in `ductus/outside.py`: no extra needed, off until the user switches it on — see `research/outside-detectors.md` |
 | 3 | `aggregate=` — evidence → lean, strength, label | `ductus.score.aggregate`, a transparent weighted sum | a scorer calibrated on the LLMTrace/RoFT fixtures — see `research/datasets-and-fixtures.md` |
 
 **NOT seams**, written directly on purpose: the report templates, argument parsing, the `Span`/`Signal`/`Segment`/`Report` dataclasses, the colour ramp, the tier→weight mapping.
 
-`extra_signals=` is an *input*, not a seam: evidence produced anywhere — by an agent reading the text, by a vendor API — anchored by quote and folded in beside the deterministic signals. The shipped skills are its first caller.
+`extra_signals=` is an *input*, not a seam: evidence produced anywhere — such as by an agent reading the text — anchored by quote and folded in beside the deterministic signals. The shipped skills are its first caller.
 
 ## What is built
 
@@ -27,7 +27,7 @@ The question asked of each surface is only *"would this surface need the core to
 | Surface | Would the core change? | Why not |
 |---|---|---|
 | **CLI** | built | — |
-| **MCP** | no | `ductus.tools` functions take and return JSON-ready values and never print or exit. `py2mcp.mk_mcp_from_refs(['ductus.tools:gauge', 'ductus.tools:tells'])` uses **string refs**, so the core never imports MCP. |
+| **MCP** | no | `ductus.tools` functions take and return JSON-ready values and never print or exit. `ductus.mcp.TOOL_REFS` holds **string refs**, resolved when a server is built, so the core never imports MCP. |
 | **Agent skills** | built | — |
 | **HTTP** | no | `qh.mk_app(_dispatch_funcs)` over the same callables. No module-level mutable state exists; every verb is a pure function of its arguments. |
 | **Frontend** | no | the report already round-trips as JSON (`--format json`), and `Span` already carries the redundant selectors a client needs to re-anchor highlights after an edit. |

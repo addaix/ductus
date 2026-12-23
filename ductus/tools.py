@@ -6,6 +6,11 @@ an MCP server or an HTTP request is -- ``__main__`` runs these through ``cw``,
 functions as MCP tools, and ``qh.mk_app`` would serve them over HTTP, all from
 this one list. Adding a surface never means writing a second implementation.
 
+A surface does have to say what it is, by wrapping the verbs in
+:func:`ductus.outside.called_over`; ``__main__``, :mod:`ductus.mcp` and
+:mod:`ductus.http` do. One that does not still works, except that no outside service can
+be used through it.
+
 >>> out = gauge("Great question! Let's delve in.", format="json")
 >>> import json; json.loads(out)["document"]["label"]
 'leans-machine'
@@ -26,11 +31,19 @@ import os
 from collections.abc import Sequence
 from typing import Any
 
-from ductus.base import Signal, Span
+from ductus.base import Report, Signal, Span
 from ductus.consensus import DEFAULT_K, anchor_judgment, consensus, consensus_signals
 from ductus.consensus import pooled as _pooled
 from ductus.core import gauge as _gauge
 from ductus.detect import DETECTORS
+from ductus.outside import (
+    UNDECLARED,
+    calling_from,
+    current_surface,
+    saying_it_was_sent,
+    who_has_it,
+)
+from ductus.outside import preview as _preview
 from ductus.render import to_html, to_json, to_markdown
 from ductus.segment import SEGMENTERS
 
@@ -44,6 +57,7 @@ __all__ = [
     "install_skills",
     "segmenters",
     "tells",
+    "would_send",
 ]
 
 FORMATS = ("markdown", "json", "html")
@@ -282,9 +296,12 @@ def gauge(
 
     ``source`` is a file path, a literal string, or ``-`` for stdin.
     ``format`` is one of markdown, json, html. ``detectors`` is a comma-separated
-    subset of the available detectors. ``title`` overrides the heading of the
-    markdown and html renderings (each has its own default). ``judgments`` is a path to a JSON file of
-    an agent's own readings, folded in alongside the deterministic ones. With
+    subset of the available detectors, where ``default`` stands for the default ones.
+    Naming an outside service (``default,pangram``) sends the whole text to that company;
+    it is refused unless the user has switched the service on in their own configuration,
+    and :func:`would_send` shows what would go. ``title`` overrides the heading of the
+    markdown and html renderings (each has its own default). ``judgments`` is a path to a
+    JSON file of an agent's own readings, folded in alongside the deterministic ones. With
     ``out``, the result is written there and a one-line summary is returned.
 
     Give ``judgments`` several times -- one file per independent reader -- and what is
@@ -320,12 +337,40 @@ def gauge(
         raise ValueError(
             "baseline compares a multi-reader consensus; give judgments at least twice"
         )
-    report = _gauge(text, segmenter=segmenter, detectors=detectors, extra_signals=extra)
-    if reading is not None:
-        meta = {"readers": reading}
-        if baseline is not None:
-            meta["baseline"] = _compared(reading, baseline)
-        report = dataclasses.replace(report, meta=meta)
+    meta = {} if reading is None else {"readers": reading}
+    if baseline is not None:
+        meta["baseline"] = _compared(reading, baseline)
+    if out:
+        _refuse_if_unwritable(out)
+    # A verb does not know who called it. A surface that did not say what it is may be a
+    # server somebody built from the verb list, so it gets no outside services.
+    with calling_from(current_surface(UNDECLARED)):
+        report = _gauge(
+            text, segmenter=segmenter, detectors=detectors, extra_signals=extra
+        )
+    report = dataclasses.replace(report, meta={**report.meta, **meta})
+    # Everything that could be checked was, above. If this fails all the same (a full
+    # disk), there is no report to say that the text was sent, so the error has to.
+    with saying_it_was_sent(report.meta.get("outside", ())):
+        return _rendered(report, text=text, format=format, out=out, title=title)
+
+
+def _refuse_if_unwritable(out: str) -> None:
+    """Raise now what opening ``out`` for writing would raise later, creating nothing."""
+    if os.path.exists(out):
+        with open(out, "a", encoding="utf-8"):
+            return
+    where = os.path.dirname(out) or "."
+    if not os.path.isdir(where):
+        raise FileNotFoundError(f"cannot write {out}: there is no folder {where}")
+    if not os.access(where, os.W_OK | os.X_OK):
+        raise PermissionError(f"cannot write {out}: the folder {where} is read-only")
+
+
+def _rendered(
+    report: Report, *, text: str, format: str, out: str | None, title: str | None
+) -> str:
+    """The report as ``format``, or, with ``out``, written there and summed up."""
     # Only override when asked: each renderer owns its own default title.
     titled = {} if title is None else {"title": title}
 
@@ -344,6 +389,11 @@ def gauge(
         return (
             f"wrote {out} ({len(rendered)} bytes) -- {report.document.label}, "
             f"lean {report.document.lean:+.2f}, {len(report.signals)} signal(s)"
+            + "".join(
+                f"; {who_has_it([o])} ({o['status']}), which is not part of that label"
+                for o in report.meta.get("outside", ())
+                if o["text_left"] != "no"
+            )
         )
     return rendered
 
@@ -540,6 +590,22 @@ def tells(*, tier: str | None = None) -> list[dict[str, Any]]:
     ]
 
 
+@host_paths(source="read")
+def would_send(source: str, service: str) -> dict[str, Any]:
+    """Show exactly what an outside service would be sent, and the cost. Sends nothing.
+
+    ``source`` is a file path, a literal string, or ``-`` for stdin, as in :func:`gauge`.
+    ``service`` is the outside service to ask about, for example ``pangram``. The answer
+    has the address, the whole request body, the word count, the estimated cost, what the
+    service keeps, and ``missing``: whatever still stops the text from being sent.
+
+    >>> shown = would_send("word " * 120, "pangram")
+    >>> shown["sent"], shown["n_words"], shown["estimated_cost_usd"]
+    (False, 120, 0.1)
+    """
+    return _preview(service, _read_source(source), surface=current_surface(UNDECLARED))
+
+
 @host_mutating
 @host_paths(target="write")
 def install_skills(*, target: str | None = None, write: bool = False) -> dict[str, Any]:
@@ -575,4 +641,12 @@ def install_skills(*, target: str | None = None, write: bool = False) -> dict[st
 
 
 #: The SSOT the CLI, an MCP server and an HTTP app would all dispatch from.
-_dispatch_funcs = [gauge, baseline, detectors, segmenters, tells, install_skills]
+_dispatch_funcs = [
+    gauge,
+    baseline,
+    detectors,
+    segmenters,
+    tells,
+    would_send,
+    install_skills,
+]

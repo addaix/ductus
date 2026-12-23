@@ -23,8 +23,13 @@ Two more ship behind the ``[local]`` extra -- ``fast-detect-gpt`` and
 named, but whether they belong in :data:`DEFAULT_DETECTORS` is settled by
 measurement, not by being new -- see ``misc/docs/phase-1-results.md``.
 
-Adding another one -- a vendor API, a supervised classifier -- means writing one more
-function of this shape. Nothing else in the package changes.
+Adding another one -- a supervised classifier, say -- means writing one more function of
+this shape. Nothing else in the package changes.
+
+Detectors that **send the text to an outside service** can be named here too, but they
+are not in :data:`DETECTORS`: they live in :data:`ductus.outside.SERVICES`, and naming
+one is refused unless the user has also switched it on in their own configuration. So
+running "every detector in the registry" can never send anything.
 
 >>> from ductus.base import Span
 >>> t = "The results were not merely good, but transformative."
@@ -43,6 +48,7 @@ from collections.abc import Callable, Iterator, Sequence
 
 from ductus.base import Signal, Span
 from ductus.curvature import binoculars, fast_detect_gpt
+from ductus.outside import SERVICES, outside_detector
 from ductus.tells import iter_tell_matches, metrics
 
 __all__ = [
@@ -401,20 +407,46 @@ def detectors_from(
 ) -> tuple[list[Callable[[str, Span], Iterator[Signal]]], tuple[str, ...]]:
     """Resolve a detector spec into callables and their names.
 
+    ``"default"`` stands for :data:`DEFAULT_DETECTORS`, so adding one to them does not
+    mean retyping them. It is the only group name there is and never includes an outside
+    service. Those have to be named, and are refused here, before anything runs, unless
+    the user's configuration allows them (:mod:`ductus.outside`).
+
     >>> fns, names = detectors_from(["forensic"])
     >>> names
     ('forensic',)
     >>> _, names = detectors_from(None)
     >>> names
     ('tells', 'forensic', 'rhetoric', 'rhythm')
+    >>> _, names = detectors_from(["default", "binoculars"])
+    >>> names
+    ('tells', 'forensic', 'rhetoric', 'rhythm', 'binoculars')
     """
     if names is None:
-        names = list(DEFAULT_DETECTORS)
-    fns, labels = [], []
+        names = ("default",)
+    expanded: list = []
     for n in names:
-        if isinstance(n, str):
+        expanded.extend(DEFAULT_DETECTORS if n == "default" else (n,))
+    fns, labels, services = [], [], set()
+    for n in expanded:
+        service = n if isinstance(n, str) else getattr(n, "service", n)
+        if isinstance(n, str) and n in SERVICES or hasattr(n, "disclosure"):
+            # However often a service is asked for, by name or as a detector already
+            # made, the text goes to it once.
+            if service not in services:
+                services.add(service)
+                fns.append(outside_detector(n) if isinstance(n, str) else n)
+                labels.append(
+                    service
+                    if isinstance(service, str)
+                    else getattr(n, "__name__", "custom")
+                )
+        elif isinstance(n, str):
             if n not in DETECTORS:
-                raise KeyError(f"unknown detector {n!r}; known: {sorted(DETECTORS)}")
+                raise KeyError(
+                    f"unknown detector {n!r}; known: {sorted(DETECTORS)}, and the "
+                    f"outside services {sorted(SERVICES)}"
+                )
             fns.append(DETECTORS[n])
             labels.append(n)
         else:
