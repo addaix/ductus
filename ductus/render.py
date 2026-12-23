@@ -124,6 +124,49 @@ def _readers_facts(meta: dict[str, Any]) -> tuple[list[list[str]], list[str]] | 
     return rows, lines
 
 
+def _outside_facts(meta: dict[str, Any]) -> list[str]:
+    """What left the machine, one paragraph per outside service, or an empty list.
+
+    Shared by the markdown and HTML renderers, like :func:`_readers_facts`, and said
+    whether or not the service answered: the text left either way.
+    """
+    out = []
+    for o in meta.get("outside", ()):
+        who = f"{o['title']} {o['version']}".strip()
+        size = f"{o['n_words']:,} words, {o['n_chars']:,} characters"
+        parts = (
+            [
+                (
+                    f"**The text left this machine.** All of it ({size}) was sent to {who} "
+                    f"at {o['host']}, at an estimated cost of "
+                    f"${o['estimated_cost_usd']:.2f}."
+                ),
+                f"{o['keeps']}.",
+            ]
+            if o["text_left_this_machine"]
+            else [f"**Nothing was sent to {who}:** {o['why']}."]
+        )
+        if o["status"] == "failed":
+            parts.append(
+                f"**It gave no usable answer:** {o['why']}. Everything below comes from "
+                "the other detectors and is unaffected."
+            )
+        elif o["status"] == "answered":
+            said = ", ".join(f"{n} '{label}'" for label, n in o["said"].items())
+            parts.append(f"Passages it labelled: {said or 'none'}.")
+            if o["left_out"]:
+                parts.append(
+                    f"Left out, because they could not be read or matched to this text "
+                    f"with certainty: {o['left_out']}."
+                )
+            parts.append(
+                "Those labels are its opinion, given without reasons, and the error "
+                "rates measured for ductus do not cover them."
+            )
+        out.append(" ".join(parts))
+    return out
+
+
 _READER_HEAD = [
     "Reader",
     "Machine-leaning sentences",
@@ -169,6 +212,12 @@ def to_markdown(
         + f". Detectors: {', '.join(report.detectors)}. Calibration: {report.calibration}."
     )
     out.append("")
+
+    sent = _outside_facts(report.meta)
+    if sent:
+        out += ["## Outside services", ""]
+        for line in sent:
+            out += [line, ""]
 
     facts = _readers_facts(report.meta)
     if facts:
@@ -364,23 +413,35 @@ def _ranked_section(report: Report) -> str:
     )
 
 
-def _readers_section(report: Report) -> str:
-    """The per-reader counts and the consensus, for the HTML page. Empty if none."""
+def _bold(text: str) -> str:
+    """``text`` escaped for HTML, with ``**this**`` as bold."""
     import re
 
+    return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", _html.escape(text))
+
+
+def _outside_section(report: Report) -> str:
+    """What was sent to an outside service, for the HTML page. Empty if none was asked."""
+    paras = "".join(
+        f'<p class="sub">{_bold(line)}</p>' for line in _outside_facts(report.meta)
+    )
+    return paras and (
+        f'<section class="rank readers"><h2>Outside services</h2>{paras}</section>'
+    )
+
+
+def _readers_section(report: Report) -> str:
+    """The per-reader counts and the consensus, for the HTML page. Empty if none."""
     facts = _readers_facts(report.meta)
     if not facts:
         return ""
     rows, lines = facts
 
-    def bold(text: str) -> str:
-        return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", _html.escape(text))
-
     head = "".join(f"<th>{_html.escape(h)}</th>" for h in _READER_HEAD)
     body = "".join(
         "<tr>" + "".join(f"<td>{_html.escape(c)}</td>" for c in r) + "</tr>" for r in rows
     )
-    paras = "".join(f'<p class="sub">{bold(line)}</p>' for line in lines)
+    paras = "".join(f'<p class="sub">{_bold(line)}</p>' for line in lines)
     return (
         '<section class="rank readers"><h2>Readers</h2>'
         f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
@@ -486,7 +547,8 @@ def to_html(
         '<span class="chip"><span class="sw h"></span> human-leaning</span>'
         f'<span class="chip">document: <b>&nbsp;{doc.label}</b> '
         f"({doc.lean:+.2f}, strength {doc.strength:.2f})</span></div></header>"
-        f'<main>{_readers_section(report)}{"".join(body)}{_ranked_section(report)}</main><aside id="tip"></aside>'
+        f"<main>{_outside_section(report)}{_readers_section(report)}"
+        f'{"".join(body)}{_ranked_section(report)}</main><aside id="tip"></aside>'
         f"<footer><p><b>{_DISCLAIMER}</b></p>"
         f"<p>sha256 {report.text_sha256[:16]} &middot; detectors: "
         f"{', '.join(report.detectors)} &middot; calibration: {report.calibration}</p></footer>"

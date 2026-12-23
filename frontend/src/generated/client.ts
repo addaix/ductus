@@ -34,6 +34,11 @@ export interface TellsParams {
   tier?: string | null;
 }
 
+export interface Would_sendParams {
+  source: string;
+  service: string;
+}
+
 /**
  * Generated API client
  */
@@ -49,9 +54,12 @@ export class DuctusClient {
    *
    * ``source`` is a file path, a literal string, or ``-`` for stdin.
    * ``format`` is one of markdown, json, html. ``detectors`` is a comma-separated
-   * subset of the available detectors. ``title`` overrides the heading of the
-   * markdown and html renderings (each has its own default). ``judgments`` is a path to a JSON file of
-   * an agent's own readings, folded in alongside the deterministic ones. With
+   * subset of the available detectors, where ``default`` stands for the default ones.
+   * Naming an outside service (``default,pangram``) sends the whole text to that company;
+   * it is refused unless the user has switched the service on in their own configuration,
+   * and :func:`would_send` shows what would go. ``title`` overrides the heading of the
+   * markdown and html renderings (each has its own default). ``judgments`` is a path to a
+   * JSON file of an agent's own readings, folded in alongside the deterministic ones. With
    * ``out``, the result is written there and a one-line summary is returned.
    *
    * Give ``judgments`` several times -- one file per independent reader -- and what is
@@ -148,6 +156,30 @@ export class DuctusClient {
     });
     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
     return await response.json() as Record<string, any>[];
+  }
+
+  /**
+   * Show exactly what an outside service would be sent, and the cost. Sends nothing.
+   *
+   * ``source`` is a file path, a literal string, or ``-`` for stdin, as in :func:`gauge`.
+   * ``service`` is the outside service to ask about, for example ``pangram``. The answer
+   * has the address, the whole request body, the word count, the estimated cost, what the
+   * service keeps, and ``missing``: whatever still stops the text from being sent.
+   *
+   * >>> shown = would_send("word " * 120, "pangram")
+   * >>> shown["sent"], shown["n_words"], shown["estimated_cost_usd"]
+   * (False, 120, 0.1)
+   */
+  async would_send(source: string, service: string): Promise<Record<string, any>> {
+    let url = `${this.baseUrl}/would_send`;
+    const data = { source, service };
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+    return await response.json() as Record<string, any>;
   }
 
 }

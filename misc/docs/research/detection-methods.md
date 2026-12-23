@@ -1,5 +1,7 @@
 # Detecting AI-Generated Text: State of the Art (2026)
 
+**Update, 23 December 2026:** for the paid services, [outside-detectors.md](outside-detectors.md) replaces what is below. Two things here are out of date: Pangram costs $0.05 per **100** words, not per 1,000, and Sapling is no longer recommended as the first adapter, because a large independent test found it calling about 18% of human documents machine-written. No paid service is ever enabled by default.
+
 ## Comparison table
 
 | Method | Needs | Granularity | Python entry point | License | Notes |

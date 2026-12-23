@@ -48,8 +48,6 @@ dev = ["pytest>=7.0", "ruff>=0.1.0"]
 # `transformers` must be new enough for fast tokenizers' offset mapping, which is how
 # a model-based signal stays anchored to the exact characters it is about.
 local = ["torch>=2.0", "transformers>=4.30"]
-# Vendor detector adapters. Each needs its own key; none is required.
-api = ["httpx"]
 # The MCP surface. `py2mcp` resolves 'module:function' strings at call time, so the
 # core never imports MCP and `import ductus` is unaffected by installing this.
 # >=0.1.12 pins fastmcp>=3.2, where keyword-only defaults survive

@@ -53,7 +53,7 @@ Two things still to take from it. **A single flagged sentence is much better evi
 
 ## What it looks at
 
-Four detectors ship, all deterministic, all free, none needing a model or a key.
+Four detectors run by default, all deterministic, all free, none needing a model or a key, and none sending the text anywhere.
 
 | Detector | Finds | Example |
 |---|---|---|
@@ -84,12 +84,56 @@ Do not assume a bigger proxy model is an upgrade. A stronger Binoculars pair was
 
 Note what they do *not* do: they compare passages **within** a document and so cannot say whether a whole text is machine-written. Answering that honestly needs a calibration this package does not have yet.
 
+## What leaves your machine
+
+**Nothing, unless you arrange it.** The detectors above run where you run them. (The `[local]` ones download a model the first time; they send nothing.) There are two ways text can leave, and both are your decision:
+
+1. **An outside detection service**, which is off until you switch it on, as below.
+2. **An agent using the shipped skills.** The agent reads the text, so whoever runs its model receives it, as with anything else you show an agent.
+
+One outside service has an adapter: [Pangram](https://www.pangram.com), chosen because it makes the fewest false accusations in most of the independent tests found ([the comparison](misc/docs/research/outside-detectors.md)). Using it sends the **whole text** to that company, which stores it in the United States until you delete it from your account and says it does not train on it. It costs $0.05 for each started 100 words (prices and policy as of 23 December 2026).
+
+See what would be sent, where and at what cost. This sends nothing and needs no account:
+
+```bash
+ductus would-send draft.md pangram
+```
+
+To use it, **two things must both be true**. First, switch it on in `~/.config/ductus/config.yaml`:
+
+```yaml
+outside:
+  pangram:
+    enabled: true
+    # allow_from: [mcp, http]   # only if callers over MCP or HTTP may use it too
+    # max_chars: 20000          # a longer text is not sent
+    # timeout: 60               # seconds, for the whole exchange
+```
+
+Then name it in the call, with the key in `PANGRAM_API_KEY` (or as `api_key` in that file):
+
+```bash
+ductus gauge draft.md --detectors default,pangram
+```
+
+| The call comes from | not named in the call (default, `default`, `all`, `*`) | named, not switched on | named, `enabled: true` | named, `enabled: true` and `allow_from` lists this surface |
+|---|---|---|---|---|
+| the `ductus` command | not sent | refused | **sent** | **sent** |
+| your own Python (`ductus.gauge`) | not sent | refused | **sent** | **sent** |
+| MCP | not sent | refused | refused | **sent** |
+| HTTP | not sent | refused | refused | **sent** |
+| a server built on `ductus.tools` by hand | not sent | refused | refused | refused |
+
+Having a key is not consent: every cell is the same with the key set, and without one nothing is sent. No environment variable switches a service on or moves that file. A refusal says what is missing. This is a guard against accidents, not against a program that can already edit your files.
+
+The report says that the text left, where it went, the estimated cost, and what the service labelled. The labels become ordinary signals, capped at the weight of the model-based detectors, and the service's probability is not repeated. If the service fails, takes too long or the text is too long, the report says so and the rest of the reading is unchanged.
+
 ## How it fits together
 
 ```mermaid
 flowchart TD
   TXT["<b>text</b>"] --> SEG["<b>segmenter=</b><br/>paragraph · sentence · document"]
-  SEG -->|"Spans — offsets + quote/prefix/suffix"| DET["<b>detectors=</b><br/>tells · forensic · rhetoric · rhythm<br/><i>opt-in: fast-detect-gpt · binoculars</i>"]
+  SEG -->|"Spans — offsets + quote/prefix/suffix"| DET["<b>detectors=</b><br/>tells · forensic · rhetoric · rhythm<br/><i>opt-in: fast-detect-gpt · binoculars</i><br/><i>off until you switch it on: pangram</i>"]
   DET -->|"Signals — direction · weight · reason · span"| AGG["<b>aggregate=</b><br/>lean · strength · label"]
   JUD["an agent's reading<br/><code>--judgments</code>"] -.->|"more Signals"| AGG
   AGG --> REP["<b>Report</b>"]
@@ -180,7 +224,7 @@ pip install "ductus[mcp]"
 ductus-mcp                    # stdio, for a local agent host
 ```
 
-`gauge`, `baseline`, `detectors`, `segmenters` and `tells`. `install_skills` is deliberately absent: it symlinks into an agent host's skills directory, and a person typing that at a CLI chose to in a way a remote caller did not.
+`gauge`, `baseline`, `detectors`, `segmenters`, `tells` and `would_send`. An outside service is refused here unless your configuration allows it over MCP ([the table](#what-leaves-your-machine)). `install_skills` is deliberately absent: it symlinks into an agent host's skills directory, and a person typing that at a CLI chose to in a way a remote caller did not.
 
 There is **no second verb list**. `ductus.mcp.TOOL_REFS` is derived from the one list the CLI already dispatches, so the two surfaces cannot drift — and a verb that changes the host declares that at its own definition rather than by appearing in some other list. `middleware=` and `auth=` pass straight through `mk_mcp()` for a deployed server.
 
@@ -200,7 +244,7 @@ curl -s localhost:8000/gauge -H 'content-type: application/json' \
 
 Same rule as MCP, one layer further: `ductus.http.ROUTED_FUNCS` is *derived* from the CLI's list, so a third surface still means no second implementation and no parity test. The typed TypeScript client the frontend imports is generated from this app's own OpenAPI (`ductus.http.export_client()`), so a changed Python signature becomes a TypeScript type error rather than a runtime surprise.
 
-**This surface found something the other two could not.** `gauge(source=...)` reads a file when the string names one, and `gauge(out=...)` writes one. That is exactly right when you typed the command yourself — and an arbitrary file read and an arbitrary file write when the caller is a stranger. Neither the CLI nor a local stdio MCP host can see it, because on those surfaces it is not a bug. The verbs now declare which of their parameters address the filesystem (`@host_paths(source="read", out="write")`, a sibling of the existing `@host_mutating`), and the HTTP adapter refuses them by reading that declaration rather than by knowing anything about `gauge`. `mk_app(guard_host_paths=False)` turns it off for a loopback service you run for yourself.
+**This surface found something the other two could not.** `gauge(source=...)` reads a file when the string names one, and `gauge(out=...)` writes one. That is exactly right when you typed the command yourself — and an arbitrary file read and an arbitrary file write when the caller is a stranger. Neither the CLI nor a local stdio MCP host can see it, because on those surfaces it is not a bug. The verbs now declare which of their parameters address the filesystem (`@host_paths(source="read", out="write")`, a sibling of the existing `@host_mutating`), and the HTTP adapter refuses them by reading that declaration rather than by knowing anything about `gauge`. `mk_app(guard_host_paths=False)` turns it off for a loopback service you run for yourself. It does not turn on outside services: those are refused with a 403 unless your configuration allows them over HTTP ([the table](#what-leaves-your-machine)).
 
 ## The editor: score, edit, score again
 
@@ -236,9 +280,9 @@ gauge(text, aggregate=my_scorer)  # (signals, *, n_chars) -> (lean, strength, la
 
 The `aggregate=` default is `density_aggregate`, which divides evidence by how much text produced it: two stray signals mean something different in 600 characters than in 3000. The length-blind `aggregate` it replaced is still exported, and the measurement that chose between them is in [`phase-2-results.md`](misc/docs/phase-2-results.md) — it cut false accusations on human text from 34.3% to 20.6% at no measured cost in findings.
 
-A detector is a plain function `(text, span) -> Iterator[Signal]`. Fast-DetectGPT and Binoculars are exactly that and nothing more — `ductus/curvature.py` adds no base class, no core change and no import cost. A vendor API would be one more function of the same shape; see [the roadmap](misc/docs/roadmap.md).
+A detector is a plain function `(text, span) -> Iterator[Signal]`. Fast-DetectGPT and Binoculars are exactly that and nothing more — `ductus/curvature.py` adds no base class, no core change and no import cost. A detector that asks an outside service has the same shape too: `ductus/outside.py` holds the permission, limits, failure handling and disclosure once, and a second service is one `Service` record with two small functions (what to ask, how to read the answer).
 
-`DETECTORS` is the registry of everything nameable; `DEFAULT_DETECTORS` is what `detectors=None` means. They are deliberately different lists — a detector joins the default by beating what is already there on `tests/fixtures/mixed_authorship.json`, which `python misc/measure_detectors.py` measures.
+`DETECTORS` is the registry of everything nameable; `DEFAULT_DETECTORS` is what `detectors=None`, or the name `"default"`, means. They are deliberately different lists — a detector joins the default by beating what is already there on `tests/fixtures/mixed_authorship.json`, which `python misc/measure_detectors.py` measures.
 
 For long documents, `iter_segments` is the streaming core and `gauge` is the batch facade over it.
 
@@ -257,7 +301,6 @@ They are separate packages because they have different inputs. `deslop` needs a 
 ```bash
 pip install ductus              # the core: pyyaml and cw, nothing else
 pip install "ductus[local]"     # + Fast-DetectGPT and Binoculars: offline, no API key, opt-in
-pip install "ductus[api]"       # + vendor detector adapters
 pip install "ductus[mcp]"       # + the MCP server (`ductus-mcp`)
 pip install "ductus[http]"      # + the HTTP service (`ductus-http`) and its typed client
 ```

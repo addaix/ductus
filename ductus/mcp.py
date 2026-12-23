@@ -6,7 +6,7 @@ the CLI from -- so the two surfaces cannot drift apart. The roadmap's rule is th
 parity test between two surfaces means there are two implementations; the fix is to
 have one list, not two lists and a test that watches them.
 
-The refs are **strings**, resolved by ``py2mcp`` at call time, so ``ductus.tools``
+The refs are **strings**, resolved when a server is built, so ``ductus.tools``
 never imports MCP and neither does the core. ``py2mcp`` lives in the ``[mcp]`` extra
 and is imported only when a server is actually built.
 
@@ -14,6 +14,11 @@ Verbs marked :func:`ductus.tools.host_mutating` are left out. ``install_skills``
 symlinks into an agent host's skills directory: a person typing it at a CLI chose to,
 a remote caller did not necessarily. That filter reads a property declared at the
 function's own definition, so it is still one list.
+
+Every tool is wrapped in :func:`ductus.outside.called_over`, which marks its calls as
+coming over MCP. That is how an outside detection service can be refused here even when
+the user has switched it on for their own command line: the model at the other end of the
+connection is not the person whose configuration it is.
 
 ``gauge(out=...)`` writes a file, and is *not* excluded -- writing the report you asked
 for is the verb doing its job. A deployed server that should not write anywhere is what
@@ -38,6 +43,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from ductus import limits
+from ductus.outside import called_over
 from ductus.tools import _dispatch_funcs
 
 __all__ = ["INSTRUCTIONS", "TOOL_REFS", "main", "mk_mcp"]
@@ -71,6 +77,12 @@ rather than toward simple prose; in the measured corpus the native-speaker contr
 the most-accused group.
 
 "No findings" is a weak result, not a clean bill.
+
+Everything runs on this machine unless `detectors` names an outside service. That sends
+the whole text to a company. It is refused here unless the user's own configuration allows
+it over MCP, and it is the user's decision: do not name one unless they asked for it, and
+do not change that configuration for them. `would_send` shows what would go, and sends
+nothing.
 """
 
 
@@ -91,7 +103,8 @@ def mk_mcp(
     Raises :class:`ImportError` with an actionable message when the extra is missing.
     """
     try:
-        from py2mcp import mk_mcp_from_refs
+        from py2mcp import mk_mcp_server
+        from py2mcp.util import import_object
     except ImportError as e:  # pragma: no cover - exercised only without the extra
         raise ImportError(
             "the MCP surface needs the [mcp] extra:\n"
@@ -99,8 +112,8 @@ def mk_mcp(
             "which installs py2mcp. The library and the CLI need neither."
         ) from e
 
-    return mk_mcp_from_refs(
-        refs,
+    return mk_mcp_server(
+        [called_over("mcp")(import_object(ref)) for ref in refs],
         name=name,
         instructions=instructions,
         middleware=middleware,

@@ -18,7 +18,7 @@ jobs:
       pages: write
     # Explicit pass-through (not `secrets: inherit`, which does not reliably
     # propagate caller-repo secrets to a reusable workflow owned by a different
-    # account). ductus reads only the text it is given and makes no network calls, so
+    # account). the tests replace the one thing that can reach a network, so
     # PYPI_PASSWORD is the only secret it needs.
     secrets:
       PYPI_PASSWORD: ${{ secrets.PYPI_PASSWORD }}

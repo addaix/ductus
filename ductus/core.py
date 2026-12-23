@@ -23,9 +23,14 @@ seam             v1 default                                  swap in
 ``aggregate=``   :func:`ductus.score.density_aggregate`      :func:`ductus.score.aggregate`
 ===============  ==========================================  ==========================
 
-``extra_signals=`` is not a seam but an input: evidence produced elsewhere --
-by an agent reading the text, by a vendor API -- attached to the segment that
-contains it. It is how the shipped skills feed a model's reading back in.
+``extra_signals=`` is not a seam but an input: evidence produced elsewhere,
+such as an agent's reading of the text, attached to the segment that contains it. It is
+how the shipped skills feed a model's reading back in.
+
+A detector that asks an outside service (:mod:`ductus.outside`) also has something to
+disclose: what left the machine, and what came of it. :func:`gauge` puts that in
+``report.meta["outside"]``. :func:`iter_segments` has no report to put it in, so it warns
+when a service it was asked for by name gave no answer.
 
 >>> report = gauge("Great question! Let's delve into this robust tapestry.")
 >>> report.document.label
@@ -38,6 +43,7 @@ contains it. It is how the shipped skills feed a model's reading back in.
 from __future__ import annotations
 
 import hashlib
+import warnings
 from collections.abc import Callable, Iterable, Iterator, Sequence
 
 from ductus.base import Report, Segment, Signal, Span
@@ -82,6 +88,17 @@ def iter_segments(
         yield Segment(
             span=span, signals=tuple(signals), lean=lean, strength=strength, label=label
         )
+    for facts in _disclosures([fn for fn in fns if fn not in (detectors or ())], text):
+        if facts["status"] != "answered":
+            warnings.warn(
+                f"nothing from {facts['title']} is in these segments: {facts['why']}",
+                stacklevel=2,
+            )
+
+
+def _disclosures(fns: Iterable[Callable], text: str) -> list[dict]:
+    """What each detector that sends text elsewhere has to say about having done so."""
+    return [fn.disclosure(text) for fn in fns if hasattr(fn, "disclosure")]
 
 
 def gauge(
@@ -112,12 +129,12 @@ def gauge(
     >>> r.segmenter, len(r.detectors)
     ('paragraph', 4)
     """
-    _, names = detectors_from(detectors)
+    fns, names = detectors_from(detectors)
     segments = tuple(
         iter_segments(
             text,
             segmenter=segmenter,
-            detectors=detectors,
+            detectors=fns,  # resolved once, so an outside service is asked once
             aggregate=aggregate,
             extra_signals=extra_signals,
         )
@@ -133,6 +150,7 @@ def gauge(
         strength=strength,
         label=label,
     )
+    outside = _disclosures(fns, text)
     return Report(
         text_sha256=hashlib.sha256(text.encode("utf-8")).hexdigest(),
         n_chars=len(text),
@@ -145,4 +163,5 @@ def gauge(
         # is more than one scorer, and two reports that do not say which one ran are
         # not comparable. See misc/docs/what-calibration-means-here.md.
         calibration=f"uncalibrated ({getattr(aggregate, '__name__', 'custom')})",
+        meta={"outside": outside} if outside else {},
     )

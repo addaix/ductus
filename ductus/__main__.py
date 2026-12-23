@@ -4,16 +4,23 @@ ductus gauge draft.md                      # a markdown diagnosis on stdout
 ductus gauge draft.md --format html --out report.html
 ductus gauge - --format json < draft.md    # from stdin, machine-readable
 ductus tells --tier E                      # what the catalogue enforces
+ductus would-send draft.md pangram         # what an outside service would get; sends nothing
 ductus install-skills --write              # link the skills into ~/.claude
 """
 
 import cw
 
+from ductus.outside import OutsideRefused, calling_from
 from ductus.tools import _dispatch_funcs
 
 
 def main() -> int:
-    return cw.dispatch(_dispatch_funcs)
+    with calling_from("cli"):
+        try:
+            return cw.dispatch(_dispatch_funcs)
+        except OutsideRefused as e:
+            # The one refusal whose whole point is telling the user what to do next.
+            raise SystemExit(f"ductus: {e}") from None
 
 
 if __name__ == "__main__":

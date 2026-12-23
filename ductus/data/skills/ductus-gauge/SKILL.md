@@ -119,4 +119,4 @@ Then, in order:
 
 ## If the text is private
 
-Keep every artifact out of any repository and out of any external service. Write reports beside the source file, not into a project directory. Quote the text only in files that live where the source does.
+Keep every artifact out of any repository and out of any external service, which includes never naming an outside detector (`pangram`) in `--detectors`: that sends the whole text to a company that stores it. The scan in pass 1 runs locally and sends nothing; your own reading in pass 2 does go to your model's provider, so if the user has not already shown you the text, say that first. Write reports beside the source file, not into a project directory. Quote the text only in files that live where the source does.
