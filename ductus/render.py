@@ -44,7 +44,7 @@ __all__ = ["to_html", "to_json", "to_markdown"]
 #: prose, with the native-speaker control the most-accused group. The skills and the
 #: MCP instructions were corrected at the time and this string was missed.
 #:
-#: The rate is given as a natural frequency rather than "0.9%" on purpose. This text
+#: The rate is given as a natural frequency rather than "0.8%" on purpose. This text
 #: sits directly under a verdict about one specific document, and the footer is the
 #: one place the no-percentage rule is load-bearing enough to have its own test.
 _DISCLAIMER = (

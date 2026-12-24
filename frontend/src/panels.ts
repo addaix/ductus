@@ -10,7 +10,7 @@
  *
  * - The measured false-positive rate sits *beside* the verdict, and is stated loudest
  *   in the one case where the verdict is a claim about a person — `leans-machine`.
- * - It is a natural frequency ("about one in a hundred"), not "0.9%": the no-percentage
+ * - It is a natural frequency ("about one in a hundred"), not "0.8%": the no-percentage
  *   rule is load-bearing next to a verdict, and frequencies are read more accurately
  *   than rates.
  * - The findings list is the main column and the verdict is small, so the reader is

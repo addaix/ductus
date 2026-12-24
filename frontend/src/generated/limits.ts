@@ -2,7 +2,7 @@
 // Do not edit: change the Python constants and regenerate.
 
 export const LIMITS = {
-  documentFalseAccusationRate: "0.9%",
+  documentFalseAccusationRate: "0.8%",
   documentOneIn: "a hundred",
   machineDocumentRecall: "about 2%",
   sentenceFalseFlagRange: "0.4-2%",

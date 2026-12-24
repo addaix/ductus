@@ -40,10 +40,10 @@ It would be cheap to quote other people's numbers and not measure our own. Acros
 
 | | beginner | intermediate | advanced | native control |
 |---|---|---|---|---|
-| **per document** (paragraph / sentence) | 0.0% / 0.8% | 2.0% / 1.0% | 1.4% / 1.4% | 0.0% / 0.0% |
+| **per document** (paragraph / sentence) | 0.0% / 0.0% | 2.0% / 1.0% | 0.0% / 0.0% | 0.0% / 0.0% |
 | per sentence | 0.4% | 1.6% | 2.0% | 0.4% |
 
-On 1,500 further non-native essays held out from the calibration, the document rate is 0.9% (paragraph) and 0.8% (sentence). **It was bought with recall, and the price is steep**: the document verdict now calls 2 of 100 machine-written essays `leans-machine` where it called 25, so a document label is rare in both directions and the flagged *sentences*, which did not change, are where the evidence is. [`non-native-calibration.md`](misc/docs/non-native-calibration.md) has the pre-registered procedure and every number.
+On 1,500 further non-native essays held out from the calibration, the document rate is 0.8% (paragraph) and 0.3% (sentence). **It was bought with recall, and the price is steep**: the document verdict now calls 2 of 100 machine-written essays `leans-machine` where it called 25, so a document label is rare in both directions and the flagged *sentences*, which did not change, are where the evidence is. [`non-native-calibration.md`](misc/docs/non-native-calibration.md) has the pre-registered procedure and every number.
 
 The document verdict is **conservative by design**: it rarely fires, in either direction, so absence of a document label is not evidence that a text is human-written. It is kept for now and will be revisited when a new calibration run exists; the span-level findings are the evidence to read.
 

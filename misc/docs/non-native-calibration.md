@@ -108,3 +108,18 @@ Fixture machine segments flagged (sentence; unchanged by construction): {'llmtra
 So the shipped trade is the one this package's asymmetry asks for: silence over a false accusation. But the numbers also say something the procedure did not ask: **no document threshold in this grid separates machine essays from fluent non-native human essays.** Every configuration that flags more than a handful of machine essays also flags more than 2.5% of some non-native band. That is the branch [`document-verdict-decision.md`](document-verdict-decision.md) holds in reserve, that a document-level verdict may not be supportable from evidence of this kind. Whether to stop emitting one is a separate decision for the package's owner; the measurement here is one input to it.
 
 What follows for the surfaces: a document label is now rare in both directions, so "no-evidence" on a document is an even weaker result than it was. The renderers, the MCP and HTTP descriptions and the skills say so next to the rate.
+
+## Later: one phrase counts once (December 2026)
+
+The score could count one phrase as two pieces of evidence, in two ways. Two patterns of one catalogue rule could match overlapping words; they are now one match. And the `rhetoric` detector and the catalogue both know some shapes ("Moreover," at the start of a sentence, "not just X, but Y"); the catalogue's match is now the one kept. This covers those shapes, not every pair of rules that can meet on the same words. The thresholds did not change; this is the same measurement at the shipped pair (0.35, 0.50), before and after. "Before" was measured again on the code just before this change, which is why its sentence row says 11 where the table above says 12.
+
+| set | granularity | before | after |
+|---|---|---|---|
+| held-out A+B+C | paragraph | 14/1500 (0.9%) | 12/1500 (0.8%) |
+| held-out A+B+C | sentence | 11/1500 (0.7%) | 5/1500 (0.3%) |
+| dev A+B+C+N | paragraph | 3/350 (0.9%) | 2/350 (0.6%) |
+| dev A+B+C+N | sentence | 3/350 (0.9%) | 1/350 (0.3%) |
+| machine synthetic | paragraph | 2/100 (2.0%) | 2/100 (2.0%) |
+| machine synthetic | sentence | 0/100 (0.0%) | 0/100 (0.0%) |
+
+The per-sentence rates did not move. The selection rule above, run again on the new scores, would now pick `SEGMENT_RATE_FULL` = 0.70 with `DOCUMENT_STRENGTH_FLOOR` = 0.40. At paragraph granularity that pair would find more of the synthetic machine essays (6 of 100 instead of 2) and accuse more held-out human ones (18 of 1,500, or 1.2%, instead of 12, or 0.8%); at sentence granularity it would accuse fewer (2 of 1,500 instead of 5). It still meets the 3% criterion, so the rule's choice is set aside here on purpose: this change is about counting correctly, and moving the thresholds is a separate decision.

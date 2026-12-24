@@ -48,7 +48,7 @@ from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import replace
 
 from ductus.base import Report, Segment, Signal, Span
-from ductus.detect import detectors_from
+from ductus.detect import detectors_from, one_per_phrase
 from ductus.outside import saying_it_was_sent, who_has_it
 from ductus.score import density_aggregate as default_aggregate
 from ductus.score import roll_up
@@ -138,6 +138,7 @@ def _local_segments(
         found: list[Signal] = []
         for fn in detectors:
             found.extend(fn(text, span))
+        found = one_per_phrase(found)
         found += [s for s in injected if s.span is None or span.contains(s.span)]
         signals = _in_order(found, span)
         lean, strength, label = aggregate(signals, n_chars=span.length)

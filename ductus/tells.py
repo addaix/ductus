@@ -24,7 +24,7 @@ half of its ``deslop`` check, and layers recipient calibration on top.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
@@ -163,6 +163,23 @@ def metrics(path: str | None = None) -> dict[str, Any]:
     return dict(load_catalogue(path)["metrics"])
 
 
+def _merged(spans: Iterable[tuple[int, int]]) -> list[tuple[int, int]]:
+    """``spans`` in order, with overlapping ones joined. Touching is not overlapping.
+
+    Two phrases inside one long match also become one: that errs towards fewer hits.
+
+    >>> _merged([(7, 9), (0, 4), (2, 6), (9, 12)])
+    [(0, 6), (7, 9), (9, 12)]
+    """
+    merged: list[tuple[int, int]] = []
+    for start, end in sorted(spans):
+        if merged and start < merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(end, merged[-1][1]))
+        else:
+            merged.append((start, end))
+    return merged
+
+
 def iter_tell_matches(
     text: str,
     *,
@@ -175,30 +192,36 @@ def iter_tell_matches(
     ``offset`` is added to every position, so a caller scanning one segment of a
     larger document gets offsets into the document.
 
+    One phrase is one hit of a rule: where two patterns of the same rule read
+    overlapping words, their matches are merged into one that covers both.
+
     >>> [m.rule_id for m in iter_tell_matches("In conclusion, it's important to note this.")]
     ['summary-closer', 'throat-clearing']
     >>> [m.start for m in iter_tell_matches("delve", offset=100)]
     [100]
     >>> [m.rule_id for m in iter_tell_matches("delve", tiers=["E"])]
     []
+    >>> [m.matched for m in iter_tell_matches("It is not just fast, but simple.")]
+    ['is not just fast, but']
     """
     rules = load_rules() if rules is None else rules
     if tiers is not None:
         rules = [r for r in rules if r.tier in tiers]
     found: list[TellMatch] = []
     for rule in rules:
-        for pattern in rule.patterns:
-            for m in pattern.finditer(text):
-                found.append(
-                    TellMatch(
-                        rule_id=rule.id,
-                        tier=rule.tier,
-                        message=rule.message,
-                        start=offset + m.start(),
-                        end=offset + m.end(),
-                        matched=m.group(0),
-                        weight=rule.weight,
-                    )
+        for start, end in _merged(
+            m.span() for pattern in rule.patterns for m in pattern.finditer(text)
+        ):
+            found.append(
+                TellMatch(
+                    rule_id=rule.id,
+                    tier=rule.tier,
+                    message=rule.message,
+                    start=offset + start,
+                    end=offset + end,
+                    matched=text[start:end],
+                    weight=rule.weight,
                 )
+            )
     found.sort(key=lambda m: (m.start, -(m.end - m.start)))
     return iter(found)
