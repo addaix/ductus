@@ -2,8 +2,8 @@
 
 Turning evidence into a lean – the `aggregate=` seam.
 
-The deliberate design choice of this package lives here: \*\*there is no
-percentage\*\*. Every commercial detector emits a number like “87% AI”, and that
+The deliberate design choice of this package lives here: **there is no
+percentage**. Every commercial detector emits a number like “87% AI”, and that
 number is how people get falsely accused, because it reads as a calibrated
 probability and is nothing of the kind.
 
@@ -140,8 +140,8 @@ per-segment false-flag rate of about 3%, the chance that *something* fires grows
 with the number of segments, and by thirty segments it is a coin toss. Pooling
 treats accumulation as though it were corroboration.
 
-This asks a different question – \*what fraction of this document’s segments carry
-directional evidence, and which way do they point\* – and it is length-normalised
+This asks a different question – *what fraction of this document’s segments carry
+directional evidence, and which way do they point* – and it is length-normalised
 by construction rather than by a fitted constant. One flagged segment in twenty is
 the same claim whether the document has twenty segments or two hundred.
 

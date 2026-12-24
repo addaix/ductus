@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-23 13:54 UTC** from commit 8d45498 on branch main, for **ductus 0.0.26** (from pyproject.toml).
+This documentation was built on **2026-12-24 01:53 UTC** from commit 6ff35c5 on branch main, for **ductus 0.0.27** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 8d45498058af772b3435b08561a1aea7819c0fb8 |
+| Commit              | 6ff35c506a53e1b5feb1c2e09e195b487df64f7d |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,15 +20,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/ductus                                                                 |
-| Run          | 51348663160                                                                   |
+| Run          | 51486223371                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 8d45498058af772b3435b08561a1aea7819c0fb8 (in the history of the built commit) |
+| Event commit | 6ff35c506a53e1b5feb1c2e09e195b487df64f7d (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.26  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -47,14 +47,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.26, the same as the documented version.
+Latest release: 0.0.27, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/ductus && cd ductus
-git checkout 8d45498058af772b3435b08561a1aea7819c0fb8
-pip install "epythet==0.2.26"
+git checkout 6ff35c506a53e1b5feb1c2e09e195b487df64f7d
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

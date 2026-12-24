@@ -43,11 +43,11 @@ It would be cheap to quote other people’s numbers and not measure our own. Acr
 | **per document** (paragraph / sentence) | 0.0% / 0.8% | 2.0% / 1.0%    | 1.4% / 1.4% | 0.0% / 0.0%      |
 | per sentence                            | 0.4%        | 1.6%           | 2.0%        | 0.4%             |
 
-On 1,500 further non-native essays held out from the calibration, the document rate is 0.9% (paragraph) and 0.8% (sentence). **It was bought with recall, and the price is steep**: the document verdict now calls 2 of 100 machine-written essays `leans-machine` where it called 25, so a document label is rare in both directions and the flagged *sentences*, which did not change, are where the evidence is. [`non-native-calibration.md`](misc/docs/non-native-calibration.md) has the pre-registered procedure and every number.
+On 1,500 further non-native essays held out from the calibration, the document rate is 0.9% (paragraph) and 0.8% (sentence). **It was bought with recall, and the price is steep**: the document verdict now calls 2 of 100 machine-written essays `leans-machine` where it called 25, so a document label is rare in both directions and the flagged *sentences*, which did not change, are where the evidence is. [`non-native-calibration.md`]() has the pre-registered procedure and every number.
 
 The document verdict is **conservative by design**: it rarely fires, in either direction, so absence of a document label is not evidence that a text is human-written. It is kept for now and will be revisited when a new calibration run exists; the span-level findings are the evidence to read.
 
-That is down from 20.6% overall, then 6.0%, and the way it came down is worth knowing. Three rules were found to be matching **nothing** in machine-written text while implicating 86 human documents between them — two of them were simply broken, catching ordinary negation (“I did not eat from the tree but from the bush”) and the everyday correlative (“not only fast, but also simple”). And the document-level verdict was rebuilt so that it stops treating *accumulation* as *corroboration*: a long document used to be more likely to be accused for being long. [`reducing-false-accusations.md`](misc/docs/reducing-false-accusations.md) has the per-rule table and what it cost (nothing: not one correctly-flagged machine segment was lost).
+That is down from 20.6% overall, then 6.0%, and the way it came down is worth knowing. Three rules were found to be matching **nothing** in machine-written text while implicating 86 human documents between them — two of them were simply broken, catching ordinary negation (“I did not eat from the tree but from the bush”) and the everyday correlative (“not only fast, but also simple”). And the document-level verdict was rebuilt so that it stops treating *accumulation* as *corroboration*: a long document used to be more likely to be accused for being long. [`reducing-false-accusations.md`]() has the per-rule table and what it cost (nothing: not one correctly-flagged machine segment was lost).
 
 Two things still to take from it. **A single flagged sentence is much better evidence than a flagged document.** And the bias does **not** run the way the literature predicts: it tracks *formal, fluent, essayistic* writing rather than simple writing, because the deterministic detectors look for rhetorical constructions that good writers also use. Before the document threshold was calibrated (addaix/ductus#30), what remained was concentrated in intermediate and advanced non-native writers, at 10%.
 
@@ -79,7 +79,7 @@ ductus gauge draft.md --detectors fast-detect-gpt,binoculars
 
 They stay opt-in because they need `torch` and a model download, which the default must not. **But if you have installed the extra, turn them on — at their default models.** Measured against a second fixture whose machine text was *not* written to blend into its surroundings, they find 12 of 75 machine-written sentences at 86% precision where the deterministic set finds 0 of 75 — and they falsely accuse human writers far *less* often than the deterministic default does (6.3% of 350 human texts for `binoculars`, against 20.6%).
 
-Do not assume a bigger proxy model is an upgrade. A stronger Binoculars pair was measured, found more machine text on both fixtures, and **nearly doubled its false accusations on human writing** — so the defaults stayed where they were. If you change `model=`, `observer=` or `performer=`, re-run `python misc/measure_false_positives.py --pair-check` for your pair. The numbers, including the unflattering ones, are in [`phase-1-results.md`](misc/docs/phase-1-results.md) and [`phase-2-results.md`](misc/docs/phase-2-results.md); why a continuous score becomes a banded signal rather than a weight is [`curvature-as-evidence.md`](misc/docs/curvature-as-evidence.md).
+Do not assume a bigger proxy model is an upgrade. A stronger Binoculars pair was measured, found more machine text on both fixtures, and **nearly doubled its false accusations on human writing** — so the defaults stayed where they were. If you change `model=`, `observer=` or `performer=`, re-run `python misc/measure_false_positives.py --pair-check` for your pair. The numbers, including the unflattering ones, are in [`phase-1-results.md`]() and [`phase-2-results.md`](); why a continuous score becomes a banded signal rather than a weight is [`curvature-as-evidence.md`]().
 
 Note what they do *not* do: they compare passages **within** a document and so cannot say whether a whole text is machine-written. Answering that honestly needs a calibration this package does not have yet.
 
@@ -90,7 +90,7 @@ Note what they do *not* do: they compare passages **within** a document and so c
 1. **An outside detection service**, which is off until you switch it on, as below.
 2. **An agent using the shipped skills.** The agent reads the text, so whoever runs its model receives it, as with anything else you show an agent.
 
-One outside service has an adapter: [Pangram](https://www.pangram.com), chosen because it makes the fewest false accusations, or ties for the fewest, in all four independent tests found ([the comparison](misc/docs/research/outside-detectors.md)). Using it sends the **whole text** to that company, which stores it in the United States until you ask for its deletion or 365 days after your license expires, whichever comes first, and says it does not train on it. It costs $0.05 for each started 100 words (prices and policy as of 23 December 2026).
+One outside service has an adapter: [Pangram](https://www.pangram.com), chosen because it makes the fewest false accusations, or ties for the fewest, in all four independent tests found ([the comparison]()). Using it sends the **whole text** to that company, which stores it in the United States until you ask for its deletion or 365 days after your license expires, whichever comes first, and says it does not train on it. It costs $0.05 for each started 100 words (prices and policy as of 23 December 2026).
 
 See what would be sent, where and at what cost. This sends nothing and needs no account:
 
@@ -154,12 +154,12 @@ One analysis, three outputs. Pick by who is reading.
 
 Hover (or keyboard-focus) any highlight and the reason appears beside it — which detector fired, which direction it argues, and what it weighs. Paragraphs carry a left border and a lean badge; the bar under each one is its evidence, one segment per signal.
 
-Two deliberate choices, both from the annotation-systems research in [`misc/docs/research/`](misc/docs/research/annotation-editing-ux.md):
+Two deliberate choices, both from the annotation-systems research in [`misc/docs/research/`]():
 
 - **Hue encodes score, and only score.** A perceptually-uniform ramp, warm for machine-leaning and cool for human-leaning, with lightness re-clamped per theme so it works in light and dark mode. Overlap is shown *structurally*, in the lane under the paragraph, never by blending colours — stacking translucent fills is what makes overlapping highlights unreadable.
 - **The reason is anchored to the highlight**, not parked in a corner, so the eye does not have to leave the text to find out why. Below 640px it falls back to a bottom sheet.
 
-The GIF above was recorded with [`walkthru`](https://github.com/thorwhalen/walkthru) driving a real browser — the script is [`misc/demo/make_gif.py`](misc/demo/make_gif.py), and it is the whole pipeline: measure where the highlights are, build a demo document whose camera zooms to them, play it against a recording page, render the capture to a GIF.
+The GIF above was recorded with [`walkthru`](https://github.com/thorwhalen/walkthru) driving a real browser — the script is [`misc/demo/make_gif.py`](), and it is the whole pipeline: measure where the highlights are, build a demo document whose camera zooms to them, play it against a recording page, render the capture to a GIF.
 
 ## Agent skills
 
@@ -235,7 +235,7 @@ Same rule as MCP, one layer further: `ductus.http.ROUTED_FUNCS` is *derived* fro
 
 ## The editor: score, edit, score again
 
-An example frontend lives in [`frontend/`](frontend/) — paste a text, read it, edit it, read it again, with every finding anchored to the characters that carry it.
+An example frontend lives in [`frontend/`]() — paste a text, read it, edit it, read it again, with every finding anchored to the characters that carry it.
 
 ```bash
 pip install 'ductus[http]'
@@ -249,7 +249,7 @@ Three things decide its design, and the first two are correctness rather than ta
 - **An edit invalidates, it never re-anchors.** Positions are kept exact through every keystroke (ProseMirror’s `Mapping`); validity is not inherited. A finding whose text has changed goes hatched and reads “unverified” until you read again — re-attaching an old score to new text is a false claim, not a stale cache. A finding is invalidated when the edit touches its characters *or anywhere in its segment*, because segment scores are per unit of text; the document verdict is invalidated by any edit at all.
 - **The TypeScript is generated from the Python.** `frontend/src/generated/client.ts` from the service’s OpenAPI, `report.ts` from the dataclasses in `base.py`. `tests/test_generated_sources.py` fails if they drift, so a renamed field is a failing `pytest` run rather than an `undefined` in a browser.
 
-The stack is Vite + TypeScript + ProseMirror and deliberately no framework, no state library and no persistence. Why, and what each of those costs, is in [`misc/docs/frontend-stack-decision.md`](misc/docs/frontend-stack-decision.md).
+The stack is Vite + TypeScript + ProseMirror and deliberately no framework, no state library and no persistence. Why, and what each of those costs, is in [`misc/docs/frontend-stack-decision.md`]().
 
 **The interface holds the same line the reports do.** No percentage anywhere. The measured false-positive rate sits beside the verdict rather than in a footer, loudest in the one case where the verdict is a claim about a person — because an interface makes a verdict feel authoritative in a way a paragraph does not, and the person most likely to be wronged by this page is the careful essayist whose prose it just lit up.
 
@@ -265,7 +265,7 @@ gauge(
 gauge(text, aggregate=my_scorer)  # (signals, *, n_chars) -> (lean, strength, label)
 ```
 
-The `aggregate=` default is `density_aggregate`, which divides evidence by how much text produced it: two stray signals mean something different in 600 characters than in 3000. The length-blind `aggregate` it replaced is still exported, and the measurement that chose between them is in [`phase-2-results.md`](misc/docs/phase-2-results.md) — it cut false accusations on human text from 34.3% to 20.6% at no measured cost in findings.
+The `aggregate=` default is `density_aggregate`, which divides evidence by how much text produced it: two stray signals mean something different in 600 characters than in 3000. The length-blind `aggregate` it replaced is still exported, and the measurement that chose between them is in [`phase-2-results.md`]() — it cut false accusations on human text from 34.3% to 20.6% at no measured cost in findings.
 
 A detector is a plain function `(text, span) -> Iterator[Signal]`. Fast-DetectGPT and Binoculars are exactly that and nothing more — `ductus/curvature.py` adds no base class, no core change and no import cost. A detector that asks an outside service has the same shape too: `ductus/outside.py` holds the permission, limits, failure handling and disclosure once, and a second service is one `Service` record with two small functions (what to ask, how to read the answer).
 

@@ -176,8 +176,8 @@ the per-rule override when set, else the tier’s.
 #### weight_override *: [float](https://docs.python.org/3/builtins/functions.html#float) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
 An optional per-rule override of the tier’s weight, read from `weight:` in
-the catalogue. It exists because a rule’s **tier** and its \*\*evidential
-weight\*\* answer different questions, and a rule can be right about one and
+the catalogue. It exists because a rule’s **tier** and its **evidential
+weight** answer different questions, and a rule can be right about one and
 wrong about the other: `summary-closer` catches “In conclusion,” which is
 reasonable style advice (`acquaint` enforces tiers) and almost worthless as
 evidence about *who wrote the text* (`ductus` uses weights). Overriding the

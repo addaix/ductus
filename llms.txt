@@ -24,7 +24,7 @@
 - [ductus.tools](_autosummary/ductus.tools.html.md): The verb SSOT: plain functions, JSON-ready in, JSON-ready out.
 - [ductus.wire](_autosummary/ductus.wire.html.md): One HTTPS request that stops when it is told to: the default transport of
 - [For AI agents](ai-agents.html.md): ductus ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-23 13:54 UTC from commit 8d45498 on branch main, for ductus ...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-24 01:53 UTC from commit 6ff35c5 on branch main, for ductus ...
 
 ## Optional
 

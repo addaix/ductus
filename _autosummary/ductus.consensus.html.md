@@ -5,8 +5,8 @@ Several close readers, and the sentences at least `k` of them agree on.
 One reader’s judgments are noisy in a way that hides the thing being measured. Fresh,
 strict readers given the same instructions each flag dozens of shapes in a long essay,
 mostly on text the previous reader passed, so a raw count does not move when a rewrite
-helps and does not move when it does not. What does move is the set of \*\*sentences
-that independent readers both flag\*\*. That is what this module counts.
+helps and does not move when it does not. What does move is the set of **sentences
+that independent readers both flag**. That is what this module counts.
 
 Two numbers come out, and both are descriptions of how a text reads, never of who
 wrote it:

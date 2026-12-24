@@ -15,8 +15,8 @@ Three renderers, all pure functions of a [`Report`](ductus.base.html.md#ductus.b
 : A single self-contained file – no build step, no CDN – showing the text
   with the flagged spans shaded, the reason on hover, light and dark themes.
 
-The HTML follows the two-channel rule for annotated text: \*\*hue encodes score
-only\*\* (a perceptually-uniform ramp, lightness re-clamped per theme), while
+The HTML follows the two-channel rule for annotated text: **hue encodes score
+only** (a perceptually-uniform ramp, lightness re-clamped per theme), while
 overlap is shown structurally in a separate lane under each paragraph. Loading
 both meanings into one colour is what makes overlapping highlights unreadable.
 
