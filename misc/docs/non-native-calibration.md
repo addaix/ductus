@@ -111,7 +111,7 @@ What follows for the surfaces: a document label is now rare in both directions, 
 
 ## Later: one phrase counts once (December 2026)
 
-Two rules could match the same words ("In conclusion," is both a discourse opener and a formulaic closer), and the score then counted one phrase as two pieces of evidence. A phrase now counts once, under the stronger rule. The thresholds did not change; this is the same measurement at the shipped pair (0.35, 0.50), before and after.
+The score could count one phrase as two pieces of evidence, in two ways. Two patterns of one catalogue rule could match overlapping words; they are now one match. And the `rhetoric` detector and the catalogue both know some shapes ("Moreover," at the start of a sentence, "not just X, but Y"); the catalogue's match is now the one kept. This covers those shapes, not every pair of rules that can meet on the same words. The thresholds did not change; this is the same measurement at the shipped pair (0.35, 0.50), before and after. "Before" was measured again on the code just before this change, which is why its sentence row says 11 where the table above says 12.
 
 | set | granularity | before | after |
 |---|---|---|---|
@@ -122,4 +122,4 @@ Two rules could match the same words ("In conclusion," is both a discourse opene
 | machine synthetic | paragraph | 2/100 (2.0%) | 2/100 (2.0%) |
 | machine synthetic | sentence | 0/100 (0.0%) | 0/100 (0.0%) |
 
-The per-sentence rates did not move. The selection rule above, run again on the new scores, would now pick `SEGMENT_RATE_FULL` = 0.70 with `DOCUMENT_STRENGTH_FLOOR` = 0.40. That pair was not adopted: it calls 6 of the 100 synthetic essays `leans-machine` instead of 2, and 18 of 1,500 held-out human essays instead of 12. Moving the thresholds is a separate decision from counting correctly.
+The per-sentence rates did not move. The selection rule above, run again on the new scores, would now pick `SEGMENT_RATE_FULL` = 0.70 with `DOCUMENT_STRENGTH_FLOOR` = 0.40. At paragraph granularity that pair would find more of the synthetic machine essays (6 of 100 instead of 2) and accuse more held-out human ones (18 of 1,500, or 1.2%, instead of 12, or 0.8%); at sentence granularity it would accuse fewer (2 of 1,500 instead of 5). It still meets the 3% criterion, so the rule's choice is set aside here on purpose: this change is about counting correctly, and moving the thresholds is a separate decision.

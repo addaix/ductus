@@ -166,6 +166,8 @@ def metrics(path: str | None = None) -> dict[str, Any]:
 def _merged(spans: Iterable[tuple[int, int]]) -> list[tuple[int, int]]:
     """``spans`` in order, with overlapping ones joined. Touching is not overlapping.
 
+    Two phrases inside one long match also become one: that errs towards fewer hits.
+
     >>> _merged([(7, 9), (0, 4), (2, 6), (9, 12)])
     [(0, 6), (7, 9), (9, 12)]
     """
