@@ -50,17 +50,22 @@ const LABEL_TEXT: Record<string, string> = {
 }
 
 /**
- * The document's label, as a sentence. `no-evidence` covers two cases: nothing matched, or
- * something did and it is too little for a text of this length (`DOCUMENT_STRENGTH_FLOOR`
- * in ductus/score.py). The second is the usual one, and its findings are listed below.
+ * The document's label, as a sentence. `no-evidence` covers three cases (`roll_up` in
+ * ductus/score.py): nothing matched; something did, too little for a text of this length; or
+ * enough did, and no part of the text leans one way. In the last two the findings are listed
+ * below, so the sentence must not say that there are none.
  */
 export function labelText(label: string, findings: number): string {
   if (label === 'no-evidence' && findings > 0) {
     return `The checks found something (${findings} ${findings === 1 ? 'finding' : 'findings'}, listed below), ` +
-      'but too little for a label on the text as a whole.'
+      'but they do not add up to a label for the text as a whole.'
   }
   return LABEL_TEXT[label] ?? label
 }
+
+/** The label itself. "No evidence" above a list of findings would contradict it. */
+const headOf = (label: string, findings: number): string =>
+  label === 'no-evidence' && findings > 0 ? 'no label' : label.replace(/-/g, ' ')
 
 /**
  * The lean bar: a position between "human" and "machine", with no number on it that
@@ -113,7 +118,7 @@ export function verdictPanel(state: State): HTMLElement {
 
   panel.append(
     el('div', { class: `verdict-head label-${doc.label}${stale ? ' unverified' : ''}` },
-      el('span', { class: 'verdict-label' }, doc.label.replace(/-/g, ' ')),
+      el('span', { class: 'verdict-label' }, headOf(doc.label, state.signals.length)),
       el('span', { class: 'verdict-meta' },
         `${state.report.segments.length} ${state.report.segmenter}(s), ` +
         `${state.report.n_chars} characters`)),
@@ -283,8 +288,9 @@ export function limitsPanel(report: Report | null): HTMLElement {
       el('li', {},
         el('strong', {}, 'Measured error rate: about one human-written document in ' +
           `${LIMITS.documentOneIn} is called machine-leaning.`),
-        ` Per sentence it is ${LIMITS.sentenceFalseFlagRange}, depending on who wrote it, ` +
-        'so a long text can hold a flagged sentence whoever wrote it.'),
+        ` Read sentence by sentence, ${LIMITS.sentenceFalseFlagRange} of human-written sentences ` +
+        'are called machine-leaning, depending on who wrote them. A single highlighted phrase ' +
+        'is far more common than that in human writing.'),
       el('li', {},
         el('strong', {}, 'Biased toward formal, fluent writing.'),
         ' The checks fire on tricolons, "not X but Y", and discourse openers — things ' +
