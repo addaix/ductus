@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-24 01:53 UTC** from commit 6ff35c5 on branch main, for **ductus 0.0.27** (from pyproject.toml).
+This documentation was built on **2026-12-24 02:28 UTC** from commit 7fce087 on branch main, for **ductus 0.0.28** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 6ff35c506a53e1b5feb1c2e09e195b487df64f7d |
+| Commit              | 7fce087e1b7fcc0512168661c2590a2cea6ff9b3 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,9 +20,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/ductus                                                                 |
-| Run          | 51486223371                                                                   |
+| Run          | 51491479396                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 6ff35c506a53e1b5feb1c2e09e195b487df64f7d (in the history of the built commit) |
+| Event commit | 7fce087e1b7fcc0512168661c2590a2cea6ff9b3 (in the history of the built commit) |
 
 ## Tools
 
@@ -47,13 +47,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.27, the same as the documented version.
+Latest release: 0.0.28, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/ductus && cd ductus
-git checkout 6ff35c506a53e1b5feb1c2e09e195b487df64f7d
+git checkout 7fce087e1b7fcc0512168661c2590a2cea6ff9b3
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

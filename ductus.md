@@ -1,4 +1,4 @@
-> built 2026-12-24 01:53 UTC from 6ff35c5 (main) · ductus 0.0.27. Details: build_info.json
+> built 2026-12-24 02:28 UTC from 7fce087 (main) · ductus 0.0.28. Details: build_info.json
 
 # index.html.md
 
@@ -44,10 +44,10 @@ It would be cheap to quote other people’s numbers and not measure our own. Acr
 
 |                                         | beginner    | intermediate   | advanced    | native control   |
 |-----------------------------------------|-------------|----------------|-------------|------------------|
-| **per document** (paragraph / sentence) | 0.0% / 0.8% | 2.0% / 1.0%    | 1.4% / 1.4% | 0.0% / 0.0%      |
+| **per document** (paragraph / sentence) | 0.0% / 0.0% | 2.0% / 1.0%    | 0.0% / 0.0% | 0.0% / 0.0%      |
 | per sentence                            | 0.4%        | 1.6%           | 2.0%        | 0.4%             |
 
-On 1,500 further non-native essays held out from the calibration, the document rate is 0.9% (paragraph) and 0.8% (sentence). **It was bought with recall, and the price is steep**: the document verdict now calls 2 of 100 machine-written essays `leans-machine` where it called 25, so a document label is rare in both directions and the flagged *sentences*, which did not change, are where the evidence is. [`non-native-calibration.md`]() has the pre-registered procedure and every number.
+On 1,500 further non-native essays held out from the calibration, the document rate is 0.8% (paragraph) and 0.3% (sentence). **It was bought with recall, and the price is steep**: the document verdict now calls 2 of 100 machine-written essays `leans-machine` where it called 25, so a document label is rare in both directions and the flagged *sentences*, which did not change, are where the evidence is. [`non-native-calibration.md`]() has the pre-registered procedure and every number.
 
 The document verdict is **conservative by design**: it rarely fires, in either direction, so absence of a document label is not evidence that a text is human-written. It is kept for now and will be revisited when a new calibration run exists; the span-level findings are the evidence to read.
 
@@ -349,7 +349,7 @@ Three seams, each one keyword argument with a working default:
 `segmenter=` (how the text is cut up), `detectors=` (what produces evidence),
 `aggregate=` (how evidence becomes a lean).
 
-**This package’s own false-positive rate is measured**: 0.9% of human-written
+**This package’s own false-positive rate is measured**: 0.8% of human-written
 documents are called `leans-machine` by the shipped defaults (20.6% before the rules,
 the roll-up and the document threshold were corrected), and a flagged *sentence* is much
 better evidence than a flagged *document*, which is now rarely called either way. See
@@ -616,6 +616,9 @@ Every catalogue hit in `text`, in document order.
 `offset` is added to every position, so a caller scanning one segment of a
 larger document gets offsets into the document.
 
+One phrase is one hit of a rule: where two patterns of the same rule read
+overlapping words, their matches are merged into one that covers both.
+
 ```pycon
 >>> [m.rule_id for m in iter_tell_matches("In conclusion, it's important to note this.")]
 ['summary-closer', 'throat-clearing']
@@ -623,6 +626,8 @@ larger document gets offsets into the document.
 [100]
 >>> [m.rule_id for m in iter_tell_matches("delve", tiers=["E"])]
 []
+>>> [m.matched for m in iter_tell_matches("It is not just fast, but simple.")]
+['is not just fast, but']
 ```
 
 * **Return type:**
@@ -1503,7 +1508,7 @@ False
 | [`main`](_autosummary/ductus.http.html.md#ductus.http.main)()                                           | Serve on `127.0.0.1:8000`.                                                |
 | [`mk_app`](_autosummary/ductus.http.html.md#ductus.http.mk_app)(\*[, funcs, title, description, ...])     | Build a FastAPI app serving `funcs`, one POST endpoint per verb.          |
 
-### ductus.http.DESCRIPTION *= 'Gauge which parts of a text read as machine-written, with every finding anchored to\\nthe exact characters that carry it.\\n\\nThis service never returns a percentage, a confidence, or a verdict about a person,\\nand a caller should not synthesise one from what it does return. It gives a lean in\\n[-1, +1], an evidence strength, a coarse label, and the signals behind them -- each\\nwith a quote that can be checked against the text.\\n\\nIts false-positive rate on human-written text is measured: with the default\\ndetectors, 0.9% of human-written documents are called \`leans-machine\`. Every one\\nof those is wrong. That rate was bought with recall: the document label is now rare on\\nmachine-written text too, so an unflagged document has not been cleared. A flagged\\n\*sentence\* is much better evidence than a flagged \*document\* -- the per-sentence rate\\nis 0.4-2%.\\n\\nThe bias runs toward formal, fluent, essayistic prose, not toward simple prose. In\\nthe measured corpus the native-speaker control was the most-accused group.\\n\\n"No findings" is a weak result, not a clean bill.\\n\\nNaming an outside service in \`detectors\` sends the whole text to that company, and is\\nrefused (403) unless the configuration of the user running this server allows it over\\nHTTP. \`would_send\` shows what would go, and sends nothing.\\n'*
+### ductus.http.DESCRIPTION *= 'Gauge which parts of a text read as machine-written, with every finding anchored to\\nthe exact characters that carry it.\\n\\nThis service never returns a percentage, a confidence, or a verdict about a person,\\nand a caller should not synthesise one from what it does return. It gives a lean in\\n[-1, +1], an evidence strength, a coarse label, and the signals behind them -- each\\nwith a quote that can be checked against the text.\\n\\nIts false-positive rate on human-written text is measured: with the default\\ndetectors, 0.8% of human-written documents are called \`leans-machine\`. Every one\\nof those is wrong. That rate was bought with recall: the document label is now rare on\\nmachine-written text too, so an unflagged document has not been cleared. A flagged\\n\*sentence\* is much better evidence than a flagged \*document\* -- the per-sentence rate\\nis 0.4-2%.\\n\\nThe bias runs toward formal, fluent, essayistic prose, not toward simple prose. In\\nthe measured corpus the native-speaker control was the most-accused group.\\n\\n"No findings" is a weak result, not a clean bill.\\n\\nNaming an outside service in \`detectors\` sends the whole text to that company, and is\\nrefused (403) unless the configuration of the user running this server allows it over\\nHTTP. \`would_send\` shows what would go, and sends nothing.\\n'*
 
 The service description, carried into the OpenAPI document. An HTTP client that
 reads anything at all reads this, so the limits belong here and not only in a
@@ -1563,7 +1568,7 @@ because someone ran it to look at it.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### ductus.http.mk_app(\*, funcs=(<function gauge>, <function baseline>, <function detectors>, <function segmenters>, <function tells>, <function would_send>), title='ductus', description='Gauge which parts of a text read as machine-written, with every finding anchored to\\nthe exact characters that carry it.\\n\\nThis service never returns a percentage, a confidence, or a verdict about a person,\\nand a caller should not synthesise one from what it does return. It gives a lean in\\n[-1, +1], an evidence strength, a coarse label, and the signals behind them -- each\\nwith a quote that can be checked against the text.\\n\\nIts false-positive rate on human-written text is measured: with the default\\ndetectors, 0.9% of human-written documents are called \`leans-machine\`. Every one\\nof those is wrong. That rate was bought with recall: the document label is now rare on\\nmachine-written text too, so an unflagged document has not been cleared. A flagged\\n\*sentence\* is much better evidence than a flagged \*document\* -- the per-sentence rate\\nis 0.4-2%.\\n\\nThe bias runs toward formal, fluent, essayistic prose, not toward simple prose. In\\nthe measured corpus the native-speaker control was the most-accused group.\\n\\n"No findings" is a weak result, not a clean bill.\\n\\nNaming an outside service in \`detectors\` sends the whole text to that company, and is\\nrefused (403) unless the configuration of the user running this server allows it over\\nHTTP. \`would_send\` shows what would go, and sends nothing.\\n', guard_host_paths=True, ui=None, \*\*qh_kwargs)
+### ductus.http.mk_app(\*, funcs=(<function gauge>, <function baseline>, <function detectors>, <function segmenters>, <function tells>, <function would_send>), title='ductus', description='Gauge which parts of a text read as machine-written, with every finding anchored to\\nthe exact characters that carry it.\\n\\nThis service never returns a percentage, a confidence, or a verdict about a person,\\nand a caller should not synthesise one from what it does return. It gives a lean in\\n[-1, +1], an evidence strength, a coarse label, and the signals behind them -- each\\nwith a quote that can be checked against the text.\\n\\nIts false-positive rate on human-written text is measured: with the default\\ndetectors, 0.8% of human-written documents are called \`leans-machine\`. Every one\\nof those is wrong. That rate was bought with recall: the document label is now rare on\\nmachine-written text too, so an unflagged document has not been cleared. A flagged\\n\*sentence\* is much better evidence than a flagged \*document\* -- the per-sentence rate\\nis 0.4-2%.\\n\\nThe bias runs toward formal, fluent, essayistic prose, not toward simple prose. In\\nthe measured corpus the native-speaker control was the most-accused group.\\n\\n"No findings" is a weak result, not a clean bill.\\n\\nNaming an outside service in \`detectors\` sends the whole text to that company, and is\\nrefused (403) unless the configuration of the user running this server allows it over\\nHTTP. \`would_send\` shows what would go, and sends nothing.\\n', guard_host_paths=True, ui=None, \*\*qh_kwargs)
 
 Build a FastAPI app serving `funcs`, one POST endpoint per verb.
 
@@ -1620,7 +1625,7 @@ authorship, never a probability about a document.
 | [`as_typescript`](_autosummary/ductus.limits.html.md#ductus.limits.as_typescript)()   | The constants as a TypeScript module, for `frontend/src/generated/limits.ts`.   |
 |--------------------------------------------------------------------|---------------------------------------------------------------------------------|
 
-### ductus.limits.DOCUMENT_FALSE_ACCUSATION_RATE *= '0.9%'*
+### ductus.limits.DOCUMENT_FALSE_ACCUSATION_RATE *= '0.8%'*
 
 Human-written documents called `leans-machine` by the defaults (held-out non-native
 essays and the 350-document W&I+LOCNESS dev set, both granularities, rounded up).
@@ -1712,7 +1717,7 @@ False
 |----------------------------------------------------------------------------------------------|-----------------------------------------------|
 | [`mk_mcp`](_autosummary/ductus.mcp.html.md#ductus.mcp.mk_mcp)(\*[, name, refs, instructions, ...]) | Build an MCP server exposing `refs` as tools. |
 
-### ductus.mcp.INSTRUCTIONS *= 'Gauge which parts of a text read as machine-written, with every finding anchored to\\nthe exact characters that carry it.\\n\\nThis server never returns a percentage, a confidence, or a verdict about a person, and\\na caller should not synthesise one from what it does return. It gives a lean in\\n[-1, +1], an evidence strength, a coarse label, and the signals behind them -- each\\nwith a quote that can be checked against the text.\\n\\nIts false-positive rate on human-written text is measured: with the default detectors,\\n0.9% of human-written documents are called leans-machine, and every one\\nof those is wrong. That rate was bought with recall: the document label is now rare on\\nmachine-written text too (about 2% of machine-written essays), so a document that\\nis not flagged has not been cleared. A flagged \*sentence\* is much better evidence than\\na flagged \*document\* -- the per-sentence rate is 0.4-2%. The bias runs toward\\nformal, fluent, essayistic prose\\nrather than toward simple prose; in the measured corpus the native-speaker control was\\nthe most-accused group.\\n\\n"No findings" is a weak result, not a clean bill.\\n\\nEverything runs on this machine unless \`detectors\` names an outside service. That sends\\nthe whole text to a company. It is refused here unless the user\\'s own configuration allows\\nit over MCP, and it is the user\\'s decision: do not name one unless they asked for it, and\\ndo not change that configuration for them. \`would_send\` shows what would go, and sends\\nnothing.\\n'*
+### ductus.mcp.INSTRUCTIONS *= 'Gauge which parts of a text read as machine-written, with every finding anchored to\\nthe exact characters that carry it.\\n\\nThis server never returns a percentage, a confidence, or a verdict about a person, and\\na caller should not synthesise one from what it does return. It gives a lean in\\n[-1, +1], an evidence strength, a coarse label, and the signals behind them -- each\\nwith a quote that can be checked against the text.\\n\\nIts false-positive rate on human-written text is measured: with the default detectors,\\n0.8% of human-written documents are called leans-machine, and every one\\nof those is wrong. That rate was bought with recall: the document label is now rare on\\nmachine-written text too (about 2% of machine-written essays), so a document that\\nis not flagged has not been cleared. A flagged \*sentence\* is much better evidence than\\na flagged \*document\* -- the per-sentence rate is 0.4-2%. The bias runs toward\\nformal, fluent, essayistic prose\\nrather than toward simple prose; in the measured corpus the native-speaker control was\\nthe most-accused group.\\n\\n"No findings" is a weak result, not a clean bill.\\n\\nEverything runs on this machine unless \`detectors\` names an outside service. That sends\\nthe whole text to a company. It is refused here unless the user\\'s own configuration allows\\nit over MCP, and it is the user\\'s decision: do not name one unless they asked for it, and\\ndo not change that configuration for them. \`would_send\` shows what would go, and sends\\nnothing.\\n'*
 
 What the server tells a model about itself. The limits are here rather than in a
 README because this is the only description an MCP client ever reads.
@@ -1728,7 +1733,7 @@ Serve on stdio. The `ductus-mcp` console script.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### ductus.mcp.mk_mcp(`*`, name='ductus', refs=('ductus.tools:gauge', 'ductus.tools:baseline', 'ductus.tools:detectors', 'ductus.tools:segmenters', 'ductus.tools:tells', 'ductus.tools:would_send'), instructions='Gauge which parts of a text read as machine-written, with every finding anchored to\\nthe exact characters that carry it.\\n\\nThis server never returns a percentage, a confidence, or a verdict about a person, and\\na caller should not synthesise one from what it does return. It gives a lean in\\n[-1, +1], an evidence strength, a coarse label, and the signals behind them -- each\\nwith a quote that can be checked against the text.\\n\\nIts false-positive rate on human-written text is measured: with the default detectors,\\n0.9% of human-written documents are called leans-machine, and every one\\nof those is wrong. That rate was bought with recall: the document label is now rare on\\nmachine-written text too (about 2% of machine-written essays), so a document that\\nis not flagged has not been cleared. A flagged \*sentence\* is much better evidence than\\na flagged \*document\* -- the per-sentence rate is 0.4-2%. The bias runs toward\\nformal, fluent, essayistic prose\\nrather than toward simple prose; in the measured corpus the native-speaker control was\\nthe most-accused group.\\n\\n"No findings" is a weak result, not a clean bill.\\n\\nEverything runs on this machine unless \`detectors\` names an outside service. That sends\\nthe whole text to a company. It is refused here unless the user\\'s own configuration allows\\nit over MCP, and it is the user\\'s decision: do not name one unless they asked for it, and\\ndo not change that configuration for them. \`would_send\` shows what would go, and sends\\nnothing.\\n', middleware=None, auth=None)
+### ductus.mcp.mk_mcp(`*`, name='ductus', refs=('ductus.tools:gauge', 'ductus.tools:baseline', 'ductus.tools:detectors', 'ductus.tools:segmenters', 'ductus.tools:tells', 'ductus.tools:would_send'), instructions='Gauge which parts of a text read as machine-written, with every finding anchored to\\nthe exact characters that carry it.\\n\\nThis server never returns a percentage, a confidence, or a verdict about a person, and\\na caller should not synthesise one from what it does return. It gives a lean in\\n[-1, +1], an evidence strength, a coarse label, and the signals behind them -- each\\nwith a quote that can be checked against the text.\\n\\nIts false-positive rate on human-written text is measured: with the default detectors,\\n0.8% of human-written documents are called leans-machine, and every one\\nof those is wrong. That rate was bought with recall: the document label is now rare on\\nmachine-written text too (about 2% of machine-written essays), so a document that\\nis not flagged has not been cleared. A flagged \*sentence\* is much better evidence than\\na flagged \*document\* -- the per-sentence rate is 0.4-2%. The bias runs toward\\nformal, fluent, essayistic prose\\nrather than toward simple prose; in the measured corpus the native-speaker control was\\nthe most-accused group.\\n\\n"No findings" is a weak result, not a clean bill.\\n\\nEverything runs on this machine unless \`detectors\` names an outside service. That sends\\nthe whole text to a company. It is refused here unless the user\\'s own configuration allows\\nit over MCP, and it is the user\\'s decision: do not name one unless they asked for it, and\\ndo not change that configuration for them. \`would_send\` shows what would go, and sends\\nnothing.\\n', middleware=None, auth=None)
 
 Build an MCP server exposing `refs` as tools.
 
@@ -2452,6 +2457,9 @@ Every catalogue hit in `text`, in document order.
 `offset` is added to every position, so a caller scanning one segment of a
 larger document gets offsets into the document.
 
+One phrase is one hit of a rule: where two patterns of the same rule read
+overlapping words, their matches are merged into one that covers both.
+
 ```pycon
 >>> [m.rule_id for m in iter_tell_matches("In conclusion, it's important to note this.")]
 ['summary-closer', 'throat-clearing']
@@ -2459,6 +2467,8 @@ larger document gets offsets into the document.
 [100]
 >>> [m.rule_id for m in iter_tell_matches("delve", tiers=["E"])]
 []
+>>> [m.matched for m in iter_tell_matches("It is not just fast, but simple.")]
+['is not just fast, but']
 ```
 
 * **Return type:**
@@ -2868,7 +2878,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 01:53 UTC** from commit 6ff35c5 on branch main, for **ductus 0.0.27** (from pyproject.toml).
+This documentation was built on **2026-12-24 02:28 UTC** from commit 7fce087 on branch main, for **ductus 0.0.28** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2877,7 +2887,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 6ff35c506a53e1b5feb1c2e09e195b487df64f7d |
+| Commit              | 7fce087e1b7fcc0512168661c2590a2cea6ff9b3 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2888,9 +2898,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/ductus                                                                 |
-| Run          | 51486223371                                                                   |
+| Run          | 51491479396                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 6ff35c506a53e1b5feb1c2e09e195b487df64f7d (in the history of the built commit) |
+| Event commit | 7fce087e1b7fcc0512168661c2590a2cea6ff9b3 (in the history of the built commit) |
 
 ## Tools
 
@@ -2915,13 +2925,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.27, the same as the documented version.
+Latest release: 0.0.28, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/ductus && cd ductus
-git checkout 6ff35c506a53e1b5feb1c2e09e195b487df64f7d
+git checkout 7fce087e1b7fcc0512168661c2590a2cea6ff9b3
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

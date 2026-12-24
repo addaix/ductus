@@ -30,7 +30,7 @@ Three seams, each one keyword argument with a working default:
 `segmenter=` (how the text is cut up), `detectors=` (what produces evidence),
 `aggregate=` (how evidence becomes a lean).
 
-**This package’s own false-positive rate is measured**: 0.9% of human-written
+**This package’s own false-positive rate is measured**: 0.8% of human-written
 documents are called `leans-machine` by the shipped defaults (20.6% before the rules,
 the roll-up and the document threshold were corrected), and a flagged *sentence* is much
 better evidence than a flagged *document*, which is now rarely called either way. See
@@ -297,6 +297,9 @@ Every catalogue hit in `text`, in document order.
 `offset` is added to every position, so a caller scanning one segment of a
 larger document gets offsets into the document.
 
+One phrase is one hit of a rule: where two patterns of the same rule read
+overlapping words, their matches are merged into one that covers both.
+
 ```pycon
 >>> [m.rule_id for m in iter_tell_matches("In conclusion, it's important to note this.")]
 ['summary-closer', 'throat-clearing']
@@ -304,6 +307,8 @@ larger document gets offsets into the document.
 [100]
 >>> [m.rule_id for m in iter_tell_matches("delve", tiers=["E"])]
 []
+>>> [m.matched for m in iter_tell_matches("It is not just fast, but simple.")]
+['is not just fast, but']
 ```
 
 * **Return type:**

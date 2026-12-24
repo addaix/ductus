@@ -32,7 +32,7 @@ authorship, never a probability about a document.
 | [`as_typescript`](#ductus.limits.as_typescript)()   | The constants as a TypeScript module, for `frontend/src/generated/limits.ts`.   |
 |--------------------------------------------------------------------|---------------------------------------------------------------------------------|
 
-### ductus.limits.DOCUMENT_FALSE_ACCUSATION_RATE *= '0.9%'*
+### ductus.limits.DOCUMENT_FALSE_ACCUSATION_RATE *= '0.8%'*
 
 Human-written documents called `leans-machine` by the defaults (held-out non-native
 essays and the 350-document W&I+LOCNESS dev set, both granularities, rounded up).

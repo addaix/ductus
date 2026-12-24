@@ -525,127 +525,168 @@
 
 </span><span id="line-338">
 </span><span id="line-339">
-</span><span id="line-340"><span class="c1"># -------------------------------------------------------------------------- rhythm</span>
-</span><span id="line-341">
-</span><span id="line-342">
+</span><span id="line-340"><span class="c1">#: The sentence shapes of :func:`rhetoric` that a catalogue rule also names, and that</span>
+</span><span id="line-341"><span class="c1">#: rule. Each detector finds them when it is used alone; :func:`one_per_phrase` keeps</span>
+</span><span id="line-342"><span class="c1">#: the catalogue's when both did.</span>
+</span><span id="line-343"><span class="n">ALSO_IN_CATALOGUE</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-344">    <span class="s2">"not-x-but-y"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"contrastive-negation"</span><span class="p">,),</span>
+</span><span id="line-345">    <span class="s2">"discourse-opener"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"empty-transition"</span><span class="p">,</span> <span class="s2">"filler-adverb"</span><span class="p">),</span>
+</span><span id="line-346"><span class="p">}</span>
+</span><span id="line-347">
+</span><span id="line-348">
+</span><span id="line-349"><span class="k">def</span><span class="w"> </span><span class="nf">one_per_phrase</span><span class="p">(</span><span class="n">signals</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Signal</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Signal</span><span class="p">]:</span>
+</span><span id="line-350"><span class="w">    </span><span class="sd">"""``signals`` without the shapes the catalogue already reported on the same words.</span>
+</span><span id="line-351">
+</span><span id="line-352"><span class="sd">    One phrase is one signal: counted twice, it would weigh twice what the catalogue</span>
+</span><span id="line-353"><span class="sd">    says it is worth.</span>
+</span><span id="line-354">
+</span><span id="line-355"><span class="sd">    &gt;&gt;&gt; from ductus.base import Span</span>
+</span><span id="line-356"><span class="sd">    &gt;&gt;&gt; t = "Moreover, it is not just fast, but simple."</span>
+</span><span id="line-357"><span class="sd">    &gt;&gt;&gt; span = Span.of(t, 0, len(t))</span>
+</span><span id="line-358"><span class="sd">    &gt;&gt;&gt; both = [*tells(t, span), *rhetoric(t, span)]</span>
+</span><span id="line-359"><span class="sd">    &gt;&gt;&gt; [s.name for s in both]</span>
+</span><span id="line-360"><span class="sd">    ['empty-transition', 'contrastive-negation', 'not-x-but-y', 'discourse-opener']</span>
+</span><span id="line-361"><span class="sd">    &gt;&gt;&gt; [s.name for s in one_per_phrase(both)]</span>
+</span><span id="line-362"><span class="sd">    ['empty-transition', 'contrastive-negation']</span>
+</span><span id="line-363"><span class="sd">    """</span>
+</span><span id="line-364">
+</span><span id="line-365">    <span class="n">hits</span> <span class="o">=</span> <span class="p">[</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">signals</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">detector</span> <span class="o">==</span> <span class="s2">"tells"</span> <span class="ow">and</span> <span class="n">s</span><span class="o">.</span><span class="n">span</span><span class="p">]</span>
+</span><span id="line-366">
+</span><span id="line-367">    <span class="k">def</span><span class="w"> </span><span class="nf">reported</span><span class="p">(</span><span class="n">signal</span><span class="p">:</span> <span class="n">Signal</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="line-368">        <span class="k">if</span> <span class="n">signal</span><span class="o">.</span><span class="n">detector</span> <span class="o">!=</span> <span class="s2">"rhetoric"</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">signal</span><span class="o">.</span><span class="n">span</span><span class="p">:</span>
+</span><span id="line-369">            <span class="k">return</span> <span class="kc">False</span>
+</span><span id="line-370">        <span class="n">rules</span> <span class="o">=</span> <span class="n">ALSO_IN_CATALOGUE</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">signal</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="p">())</span>
+</span><span id="line-371">        <span class="k">return</span> <span class="nb">any</span><span class="p">(</span>
+</span><span id="line-372">            <span class="n">hit</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="n">rules</span>
+</span><span id="line-373">            <span class="ow">and</span> <span class="n">hit</span><span class="o">.</span><span class="n">span</span><span class="o">.</span><span class="n">start</span> <span class="o">&lt;</span> <span class="n">signal</span><span class="o">.</span><span class="n">span</span><span class="o">.</span><span class="n">end</span>
+</span><span id="line-374">            <span class="ow">and</span> <span class="n">signal</span><span class="o">.</span><span class="n">span</span><span class="o">.</span><span class="n">start</span> <span class="o">&lt;</span> <span class="n">hit</span><span class="o">.</span><span class="n">span</span><span class="o">.</span><span class="n">end</span>
+</span><span id="line-375">            <span class="k">for</span> <span class="n">hit</span> <span class="ow">in</span> <span class="n">hits</span>
+</span><span id="line-376">        <span class="p">)</span>
+</span><span id="line-377">
+</span><span id="line-378">    <span class="k">return</span> <span class="p">[</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">signals</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">reported</span><span class="p">(</span><span class="n">s</span><span class="p">)]</span>
+</span><span id="line-379">
+</span><span id="line-380">
+</span><span id="line-381"><span class="c1"># -------------------------------------------------------------------------- rhythm</span>
+</span><span id="line-382">
+</span><span id="line-383">
 <div class="viewcode-block" id="rhythm">
 <a class="viewcode-back" href="../../_autosummary/ductus.detect.html#ductus.detect.rhythm">[docs]</a>
-</span><span id="line-343"><span class="k">def</span><span class="w"> </span><span class="nf">rhythm</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">span</span><span class="p">:</span> <span class="n">Span</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Signal</span><span class="p">]:</span>
-</span><span id="line-344"><span class="w">    </span><span class="sd">"""Burstiness: how much sentence length varies.</span>
-</span><span id="line-345">
-</span><span id="line-346"><span class="sd">    Uniform lengths lean machine, uneven lengths lean human. This is the weakest</span>
-</span><span id="line-347"><span class="sd">    detector here and the thresholds come from the shared catalogue metrics, not</span>
-</span><span id="line-348"><span class="sd">    from a fitted model -- treat it as a tiebreaker, never as a finding.</span>
-</span><span id="line-349">
-</span><span id="line-350"><span class="sd">    &gt;&gt;&gt; from ductus.base import Span</span>
-</span><span id="line-351"><span class="sd">    &gt;&gt;&gt; t = ("One two three four five six. " * 7)</span>
-</span><span id="line-352"><span class="sd">    &gt;&gt;&gt; [s.name for s in rhythm(t, Span.of(t, 0, len(t)))]</span>
-</span><span id="line-353"><span class="sd">    ['low-burstiness']</span>
-</span><span id="line-354"><span class="sd">    """</span>
-</span><span id="line-355">    <span class="n">cfg</span> <span class="o">=</span> <span class="n">metrics</span><span class="p">()</span>
-</span><span id="line-356">    <span class="n">lengths</span> <span class="o">=</span> <span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">_WORD_RE</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">x</span><span class="p">))</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">_SENTENCE_RE</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">span</span><span class="o">.</span><span class="n">quote</span><span class="p">)]</span>
-</span><span id="line-357">    <span class="n">lengths</span> <span class="o">=</span> <span class="p">[</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">lengths</span> <span class="k">if</span> <span class="n">n</span> <span class="o">&gt;=</span> <span class="mi">3</span><span class="p">]</span>
-</span><span id="line-358">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">lengths</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"min_sentences_for_rhythm"</span><span class="p">]:</span>
-</span><span id="line-359">        <span class="k">return</span>
-</span><span id="line-360">    <span class="n">mean</span> <span class="o">=</span> <span class="n">statistics</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">lengths</span><span class="p">)</span>
-</span><span id="line-361">    <span class="n">sd</span> <span class="o">=</span> <span class="n">statistics</span><span class="o">.</span><span class="n">pstdev</span><span class="p">(</span><span class="n">lengths</span><span class="p">)</span>
-</span><span id="line-362">    <span class="n">cv</span> <span class="o">=</span> <span class="n">sd</span> <span class="o">/</span> <span class="n">mean</span> <span class="k">if</span> <span class="n">mean</span> <span class="k">else</span> <span class="mf">0.0</span>
-</span><span id="line-363">    <span class="n">floor</span> <span class="o">=</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"sentence_len_cv_min"</span><span class="p">]</span>
-</span><span id="line-364">    <span class="k">if</span> <span class="n">cv</span> <span class="o">&lt;</span> <span class="n">floor</span><span class="p">:</span>
-</span><span id="line-365">        <span class="k">yield</span> <span class="n">Signal</span><span class="p">(</span>
-</span><span id="line-366">            <span class="s2">"low-burstiness"</span><span class="p">,</span>
-</span><span id="line-367">            <span class="s2">"machine"</span><span class="p">,</span>
-</span><span id="line-368">            <span class="mf">0.25</span><span class="p">,</span>
-</span><span id="line-369">            <span class="s2">"rhythm"</span><span class="p">,</span>
-</span><span id="line-370">            <span class="nb">round</span><span class="p">(</span><span class="n">cv</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span>
-</span><span id="line-371">            <span class="sa">f</span><span class="s2">"uniform sentence lengths (mean </span><span class="si">{</span><span class="n">mean</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> words, sd </span><span class="si">{</span><span class="n">sd</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">); "</span>
-</span><span id="line-372">            <span class="s2">"metronomic rhythm"</span><span class="p">,</span>
-</span><span id="line-373">        <span class="p">)</span>
-</span><span id="line-374">    <span class="k">elif</span> <span class="n">cv</span> <span class="o">&gt;</span> <span class="n">floor</span> <span class="o">*</span> <span class="mi">2</span><span class="p">:</span>
-</span><span id="line-375">        <span class="k">yield</span> <span class="n">Signal</span><span class="p">(</span>
-</span><span id="line-376">            <span class="s2">"high-burstiness"</span><span class="p">,</span>
-</span><span id="line-377">            <span class="s2">"human"</span><span class="p">,</span>
-</span><span id="line-378">            <span class="mf">0.25</span><span class="p">,</span>
-</span><span id="line-379">            <span class="s2">"rhythm"</span><span class="p">,</span>
-</span><span id="line-380">            <span class="nb">round</span><span class="p">(</span><span class="n">cv</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span>
-</span><span id="line-381">            <span class="sa">f</span><span class="s2">"uneven sentence lengths (mean </span><span class="si">{</span><span class="n">mean</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> words, sd </span><span class="si">{</span><span class="n">sd</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
-</span><span id="line-382">        <span class="p">)</span></div>
+</span><span id="line-384"><span class="k">def</span><span class="w"> </span><span class="nf">rhythm</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">span</span><span class="p">:</span> <span class="n">Span</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Signal</span><span class="p">]:</span>
+</span><span id="line-385"><span class="w">    </span><span class="sd">"""Burstiness: how much sentence length varies.</span>
+</span><span id="line-386">
+</span><span id="line-387"><span class="sd">    Uniform lengths lean machine, uneven lengths lean human. This is the weakest</span>
+</span><span id="line-388"><span class="sd">    detector here and the thresholds come from the shared catalogue metrics, not</span>
+</span><span id="line-389"><span class="sd">    from a fitted model -- treat it as a tiebreaker, never as a finding.</span>
+</span><span id="line-390">
+</span><span id="line-391"><span class="sd">    &gt;&gt;&gt; from ductus.base import Span</span>
+</span><span id="line-392"><span class="sd">    &gt;&gt;&gt; t = ("One two three four five six. " * 7)</span>
+</span><span id="line-393"><span class="sd">    &gt;&gt;&gt; [s.name for s in rhythm(t, Span.of(t, 0, len(t)))]</span>
+</span><span id="line-394"><span class="sd">    ['low-burstiness']</span>
+</span><span id="line-395"><span class="sd">    """</span>
+</span><span id="line-396">    <span class="n">cfg</span> <span class="o">=</span> <span class="n">metrics</span><span class="p">()</span>
+</span><span id="line-397">    <span class="n">lengths</span> <span class="o">=</span> <span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">_WORD_RE</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">x</span><span class="p">))</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">_SENTENCE_RE</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">span</span><span class="o">.</span><span class="n">quote</span><span class="p">)]</span>
+</span><span id="line-398">    <span class="n">lengths</span> <span class="o">=</span> <span class="p">[</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">lengths</span> <span class="k">if</span> <span class="n">n</span> <span class="o">&gt;=</span> <span class="mi">3</span><span class="p">]</span>
+</span><span id="line-399">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">lengths</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"min_sentences_for_rhythm"</span><span class="p">]:</span>
+</span><span id="line-400">        <span class="k">return</span>
+</span><span id="line-401">    <span class="n">mean</span> <span class="o">=</span> <span class="n">statistics</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">lengths</span><span class="p">)</span>
+</span><span id="line-402">    <span class="n">sd</span> <span class="o">=</span> <span class="n">statistics</span><span class="o">.</span><span class="n">pstdev</span><span class="p">(</span><span class="n">lengths</span><span class="p">)</span>
+</span><span id="line-403">    <span class="n">cv</span> <span class="o">=</span> <span class="n">sd</span> <span class="o">/</span> <span class="n">mean</span> <span class="k">if</span> <span class="n">mean</span> <span class="k">else</span> <span class="mf">0.0</span>
+</span><span id="line-404">    <span class="n">floor</span> <span class="o">=</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"sentence_len_cv_min"</span><span class="p">]</span>
+</span><span id="line-405">    <span class="k">if</span> <span class="n">cv</span> <span class="o">&lt;</span> <span class="n">floor</span><span class="p">:</span>
+</span><span id="line-406">        <span class="k">yield</span> <span class="n">Signal</span><span class="p">(</span>
+</span><span id="line-407">            <span class="s2">"low-burstiness"</span><span class="p">,</span>
+</span><span id="line-408">            <span class="s2">"machine"</span><span class="p">,</span>
+</span><span id="line-409">            <span class="mf">0.25</span><span class="p">,</span>
+</span><span id="line-410">            <span class="s2">"rhythm"</span><span class="p">,</span>
+</span><span id="line-411">            <span class="nb">round</span><span class="p">(</span><span class="n">cv</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span>
+</span><span id="line-412">            <span class="sa">f</span><span class="s2">"uniform sentence lengths (mean </span><span class="si">{</span><span class="n">mean</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> words, sd </span><span class="si">{</span><span class="n">sd</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">); "</span>
+</span><span id="line-413">            <span class="s2">"metronomic rhythm"</span><span class="p">,</span>
+</span><span id="line-414">        <span class="p">)</span>
+</span><span id="line-415">    <span class="k">elif</span> <span class="n">cv</span> <span class="o">&gt;</span> <span class="n">floor</span> <span class="o">*</span> <span class="mi">2</span><span class="p">:</span>
+</span><span id="line-416">        <span class="k">yield</span> <span class="n">Signal</span><span class="p">(</span>
+</span><span id="line-417">            <span class="s2">"high-burstiness"</span><span class="p">,</span>
+</span><span id="line-418">            <span class="s2">"human"</span><span class="p">,</span>
+</span><span id="line-419">            <span class="mf">0.25</span><span class="p">,</span>
+</span><span id="line-420">            <span class="s2">"rhythm"</span><span class="p">,</span>
+</span><span id="line-421">            <span class="nb">round</span><span class="p">(</span><span class="n">cv</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span>
+</span><span id="line-422">            <span class="sa">f</span><span class="s2">"uneven sentence lengths (mean </span><span class="si">{</span><span class="n">mean</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> words, sd </span><span class="si">{</span><span class="n">sd</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
+</span><span id="line-423">        <span class="p">)</span></div>
 
-</span><span id="line-383">
-</span><span id="line-384">
-</span><span id="line-385"><span class="c1">#: The registry the ``detectors=`` seam resolves names against. It holds more than</span>
-</span><span id="line-386"><span class="c1">#: the default: the model-based detectors are nameable here so ``--detectors</span>
-</span><span id="line-387"><span class="c1">#: fast-detect-gpt`` works, without being on by default. Registering is cheap --</span>
-</span><span id="line-388"><span class="c1">#: :mod:`ductus.curvature` imports nothing heavier than :mod:`ductus.base` until one</span>
-</span><span id="line-389"><span class="c1">#: of its detectors is actually called.</span>
-</span><span id="line-390"><span class="n">DETECTORS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Span</span><span class="p">],</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Signal</span><span class="p">]]]</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-391">    <span class="s2">"tells"</span><span class="p">:</span> <span class="n">tells</span><span class="p">,</span>
-</span><span id="line-392">    <span class="s2">"forensic"</span><span class="p">:</span> <span class="n">forensic</span><span class="p">,</span>
-</span><span id="line-393">    <span class="s2">"rhetoric"</span><span class="p">:</span> <span class="n">rhetoric</span><span class="p">,</span>
-</span><span id="line-394">    <span class="s2">"rhythm"</span><span class="p">:</span> <span class="n">rhythm</span><span class="p">,</span>
-</span><span id="line-395">    <span class="s2">"fast-detect-gpt"</span><span class="p">:</span> <span class="n">fast_detect_gpt</span><span class="p">,</span>
-</span><span id="line-396">    <span class="s2">"binoculars"</span><span class="p">:</span> <span class="n">binoculars</span><span class="p">,</span>
-</span><span id="line-397"><span class="p">}</span>
-</span><span id="line-398">
-</span><span id="line-399"><span class="c1">#: What ``detectors=None`` means. Deliberately *not* ``list(DETECTORS)``: a detector</span>
-</span><span id="line-400"><span class="c1">#: joins this tuple only after it has measurably beaten what is already here on</span>
-</span><span id="line-401"><span class="c1">#: ``tests/fixtures/mixed_authorship.json``. See ``misc/docs/phase-1-results.md``.</span>
-</span><span id="line-402"><span class="n">DEFAULT_DETECTORS</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"tells"</span><span class="p">,</span> <span class="s2">"forensic"</span><span class="p">,</span> <span class="s2">"rhetoric"</span><span class="p">,</span> <span class="s2">"rhythm"</span><span class="p">)</span>
-</span><span id="line-403">
-</span><span id="line-404">
+</span><span id="line-424">
+</span><span id="line-425">
+</span><span id="line-426"><span class="c1">#: The registry the ``detectors=`` seam resolves names against. It holds more than</span>
+</span><span id="line-427"><span class="c1">#: the default: the model-based detectors are nameable here so ``--detectors</span>
+</span><span id="line-428"><span class="c1">#: fast-detect-gpt`` works, without being on by default. Registering is cheap --</span>
+</span><span id="line-429"><span class="c1">#: :mod:`ductus.curvature` imports nothing heavier than :mod:`ductus.base` until one</span>
+</span><span id="line-430"><span class="c1">#: of its detectors is actually called.</span>
+</span><span id="line-431"><span class="n">DETECTORS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Span</span><span class="p">],</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Signal</span><span class="p">]]]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-432">    <span class="s2">"tells"</span><span class="p">:</span> <span class="n">tells</span><span class="p">,</span>
+</span><span id="line-433">    <span class="s2">"forensic"</span><span class="p">:</span> <span class="n">forensic</span><span class="p">,</span>
+</span><span id="line-434">    <span class="s2">"rhetoric"</span><span class="p">:</span> <span class="n">rhetoric</span><span class="p">,</span>
+</span><span id="line-435">    <span class="s2">"rhythm"</span><span class="p">:</span> <span class="n">rhythm</span><span class="p">,</span>
+</span><span id="line-436">    <span class="s2">"fast-detect-gpt"</span><span class="p">:</span> <span class="n">fast_detect_gpt</span><span class="p">,</span>
+</span><span id="line-437">    <span class="s2">"binoculars"</span><span class="p">:</span> <span class="n">binoculars</span><span class="p">,</span>
+</span><span id="line-438"><span class="p">}</span>
+</span><span id="line-439">
+</span><span id="line-440"><span class="c1">#: What ``detectors=None`` means. Deliberately *not* ``list(DETECTORS)``: a detector</span>
+</span><span id="line-441"><span class="c1">#: joins this tuple only after it has measurably beaten what is already here on</span>
+</span><span id="line-442"><span class="c1">#: ``tests/fixtures/mixed_authorship.json``. See ``misc/docs/phase-1-results.md``.</span>
+</span><span id="line-443"><span class="n">DEFAULT_DETECTORS</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"tells"</span><span class="p">,</span> <span class="s2">"forensic"</span><span class="p">,</span> <span class="s2">"rhetoric"</span><span class="p">,</span> <span class="s2">"rhythm"</span><span class="p">)</span>
+</span><span id="line-444">
+</span><span id="line-445">
 <div class="viewcode-block" id="detectors_from">
 <a class="viewcode-back" href="../../_autosummary/ductus.detect.html#ductus.detect.detectors_from">[docs]</a>
-</span><span id="line-405"><span class="k">def</span><span class="w"> </span><span class="nf">detectors_from</span><span class="p">(</span>
-</span><span id="line-406">    <span class="n">names</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Span</span><span class="p">],</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Signal</span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-407"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Span</span><span class="p">],</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Signal</span><span class="p">]]],</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]]:</span>
-</span><span id="line-408"><span class="w">    </span><span class="sd">"""Resolve a detector spec into callables and their names.</span>
-</span><span id="line-409">
-</span><span id="line-410"><span class="sd">    ``"default"`` stands for :data:`DEFAULT_DETECTORS`, so adding one to them does not</span>
-</span><span id="line-411"><span class="sd">    mean retyping them. It is the only group name there is and never includes an outside</span>
-</span><span id="line-412"><span class="sd">    service. Those have to be named, and are refused here, before anything runs, unless</span>
-</span><span id="line-413"><span class="sd">    the user's configuration allows them (:mod:`ductus.outside`).</span>
-</span><span id="line-414">
-</span><span id="line-415"><span class="sd">    &gt;&gt;&gt; fns, names = detectors_from(["forensic"])</span>
-</span><span id="line-416"><span class="sd">    &gt;&gt;&gt; names</span>
-</span><span id="line-417"><span class="sd">    ('forensic',)</span>
-</span><span id="line-418"><span class="sd">    &gt;&gt;&gt; _, names = detectors_from(None)</span>
-</span><span id="line-419"><span class="sd">    &gt;&gt;&gt; names</span>
-</span><span id="line-420"><span class="sd">    ('tells', 'forensic', 'rhetoric', 'rhythm')</span>
-</span><span id="line-421"><span class="sd">    &gt;&gt;&gt; _, names = detectors_from(["default", "binoculars"])</span>
-</span><span id="line-422"><span class="sd">    &gt;&gt;&gt; names</span>
-</span><span id="line-423"><span class="sd">    ('tells', 'forensic', 'rhetoric', 'rhythm', 'binoculars')</span>
-</span><span id="line-424"><span class="sd">    """</span>
-</span><span id="line-425">    <span class="k">if</span> <span class="n">names</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-426">        <span class="n">names</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"default"</span><span class="p">,)</span>
-</span><span id="line-427">    <span class="n">expanded</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-428">    <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
-</span><span id="line-429">        <span class="n">expanded</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">DEFAULT_DETECTORS</span> <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="s2">"default"</span> <span class="k">else</span> <span class="p">(</span><span class="n">n</span><span class="p">,))</span>
-</span><span id="line-430">    <span class="n">fns</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">services</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="nb">set</span><span class="p">()</span>
-</span><span id="line-431">    <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">expanded</span><span class="p">:</span>
-</span><span id="line-432">        <span class="n">service</span> <span class="o">=</span> <span class="n">n</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="s2">"service"</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
-</span><span id="line-433">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">SERVICES</span> <span class="ow">or</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="s2">"disclosure"</span><span class="p">):</span>
-</span><span id="line-434">            <span class="c1"># However often a service is asked for, by name or as a detector already</span>
-</span><span id="line-435">            <span class="c1"># made, the text goes to it once.</span>
-</span><span id="line-436">            <span class="k">if</span> <span class="n">service</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">services</span><span class="p">:</span>
-</span><span id="line-437">                <span class="n">services</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">service</span><span class="p">)</span>
-</span><span id="line-438">                <span class="n">fns</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">outside_detector</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="n">n</span><span class="p">)</span>
-</span><span id="line-439">                <span class="n">labels</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span id="line-440">                    <span class="n">service</span>
-</span><span id="line-441">                    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">service</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
-</span><span id="line-442">                    <span class="k">else</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="s2">"__name__"</span><span class="p">,</span> <span class="s2">"custom"</span><span class="p">)</span>
-</span><span id="line-443">                <span class="p">)</span>
-</span><span id="line-444">        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-</span><span id="line-445">            <span class="k">if</span> <span class="n">n</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">DETECTORS</span><span class="p">:</span>
-</span><span id="line-446">                <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span>
-</span><span id="line-447">                    <span class="sa">f</span><span class="s2">"unknown detector </span><span class="si">{</span><span class="n">n</span><span class="si">!r}</span><span class="s2">; known: </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">DETECTORS</span><span class="p">)</span><span class="si">}</span><span class="s2">, and the "</span>
-</span><span id="line-448">                    <span class="sa">f</span><span class="s2">"outside services </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">SERVICES</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-449">                <span class="p">)</span>
-</span><span id="line-450">            <span class="n">fns</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">DETECTORS</span><span class="p">[</span><span class="n">n</span><span class="p">])</span>
-</span><span id="line-451">            <span class="n">labels</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
-</span><span id="line-452">        <span class="k">else</span><span class="p">:</span>
-</span><span id="line-453">            <span class="n">fns</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
-</span><span id="line-454">            <span class="n">labels</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="s2">"__name__"</span><span class="p">,</span> <span class="s2">"custom"</span><span class="p">))</span>
-</span><span id="line-455">    <span class="k">return</span> <span class="n">fns</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">labels</span><span class="p">)</span></div>
+</span><span id="line-446"><span class="k">def</span><span class="w"> </span><span class="nf">detectors_from</span><span class="p">(</span>
+</span><span id="line-447">    <span class="n">names</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Span</span><span class="p">],</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Signal</span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-448"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Span</span><span class="p">],</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Signal</span><span class="p">]]],</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]]:</span>
+</span><span id="line-449"><span class="w">    </span><span class="sd">"""Resolve a detector spec into callables and their names.</span>
+</span><span id="line-450">
+</span><span id="line-451"><span class="sd">    ``"default"`` stands for :data:`DEFAULT_DETECTORS`, so adding one to them does not</span>
+</span><span id="line-452"><span class="sd">    mean retyping them. It is the only group name there is and never includes an outside</span>
+</span><span id="line-453"><span class="sd">    service. Those have to be named, and are refused here, before anything runs, unless</span>
+</span><span id="line-454"><span class="sd">    the user's configuration allows them (:mod:`ductus.outside`).</span>
+</span><span id="line-455">
+</span><span id="line-456"><span class="sd">    &gt;&gt;&gt; fns, names = detectors_from(["forensic"])</span>
+</span><span id="line-457"><span class="sd">    &gt;&gt;&gt; names</span>
+</span><span id="line-458"><span class="sd">    ('forensic',)</span>
+</span><span id="line-459"><span class="sd">    &gt;&gt;&gt; _, names = detectors_from(None)</span>
+</span><span id="line-460"><span class="sd">    &gt;&gt;&gt; names</span>
+</span><span id="line-461"><span class="sd">    ('tells', 'forensic', 'rhetoric', 'rhythm')</span>
+</span><span id="line-462"><span class="sd">    &gt;&gt;&gt; _, names = detectors_from(["default", "binoculars"])</span>
+</span><span id="line-463"><span class="sd">    &gt;&gt;&gt; names</span>
+</span><span id="line-464"><span class="sd">    ('tells', 'forensic', 'rhetoric', 'rhythm', 'binoculars')</span>
+</span><span id="line-465"><span class="sd">    """</span>
+</span><span id="line-466">    <span class="k">if</span> <span class="n">names</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-467">        <span class="n">names</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"default"</span><span class="p">,)</span>
+</span><span id="line-468">    <span class="n">expanded</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-469">    <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
+</span><span id="line-470">        <span class="n">expanded</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">DEFAULT_DETECTORS</span> <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="s2">"default"</span> <span class="k">else</span> <span class="p">(</span><span class="n">n</span><span class="p">,))</span>
+</span><span id="line-471">    <span class="n">fns</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">services</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="nb">set</span><span class="p">()</span>
+</span><span id="line-472">    <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">expanded</span><span class="p">:</span>
+</span><span id="line-473">        <span class="n">service</span> <span class="o">=</span> <span class="n">n</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="s2">"service"</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+</span><span id="line-474">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">SERVICES</span> <span class="ow">or</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="s2">"disclosure"</span><span class="p">):</span>
+</span><span id="line-475">            <span class="c1"># However often a service is asked for, by name or as a detector already</span>
+</span><span id="line-476">            <span class="c1"># made, the text goes to it once.</span>
+</span><span id="line-477">            <span class="k">if</span> <span class="n">service</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">services</span><span class="p">:</span>
+</span><span id="line-478">                <span class="n">services</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">service</span><span class="p">)</span>
+</span><span id="line-479">                <span class="n">fns</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">outside_detector</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="n">n</span><span class="p">)</span>
+</span><span id="line-480">                <span class="n">labels</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span id="line-481">                    <span class="n">service</span>
+</span><span id="line-482">                    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">service</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
+</span><span id="line-483">                    <span class="k">else</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="s2">"__name__"</span><span class="p">,</span> <span class="s2">"custom"</span><span class="p">)</span>
+</span><span id="line-484">                <span class="p">)</span>
+</span><span id="line-485">        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span id="line-486">            <span class="k">if</span> <span class="n">n</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">DETECTORS</span><span class="p">:</span>
+</span><span id="line-487">                <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span>
+</span><span id="line-488">                    <span class="sa">f</span><span class="s2">"unknown detector </span><span class="si">{</span><span class="n">n</span><span class="si">!r}</span><span class="s2">; known: </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">DETECTORS</span><span class="p">)</span><span class="si">}</span><span class="s2">, and the "</span>
+</span><span id="line-489">                    <span class="sa">f</span><span class="s2">"outside services </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">SERVICES</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-490">                <span class="p">)</span>
+</span><span id="line-491">            <span class="n">fns</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">DETECTORS</span><span class="p">[</span><span class="n">n</span><span class="p">])</span>
+</span><span id="line-492">            <span class="n">labels</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+</span><span id="line-493">        <span class="k">else</span><span class="p">:</span>
+</span><span id="line-494">            <span class="n">fns</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+</span><span id="line-495">            <span class="n">labels</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="s2">"__name__"</span><span class="p">,</span> <span class="s2">"custom"</span><span class="p">))</span>
+</span><span id="line-496">    <span class="k">return</span> <span class="n">fns</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">labels</span><span class="p">)</span></div>
 
 </span></code></pre></div>
     </div></div>
@@ -660,7 +701,7 @@
 </footer>
     </div>
     
-    <script src="../../_static/documentation_options.js?v=cee5022b"></script>
+    <script src="../../_static/documentation_options.js?v=26ffa1e9"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

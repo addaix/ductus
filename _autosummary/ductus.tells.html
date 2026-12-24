@@ -252,12 +252,16 @@ weight changes this package only – <code class="docutils literal notranslate">
 <dd><p>Every catalogue hit in <code class="docutils literal notranslate"><span class="pre">text</span></code>, in document order.</p>
 <p><code class="docutils literal notranslate"><span class="pre">offset</span></code> is added to every position, so a caller scanning one segment of a
 larger document gets offsets into the document.</p>
+<p>One phrase is one hit of a rule: where two patterns of the same rule read
+overlapping words, their matches are merged into one that covers both.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">m</span><span class="o">.</span><span class="n">rule_id</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">iter_tell_matches</span><span class="p">(</span><span class="s2">"In conclusion, it's important to note this."</span><span class="p">)]</span>
 </span><span id="line-2"><span class="go">['summary-closer', 'throat-clearing']</span>
 </span><span id="line-3"><span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">m</span><span class="o">.</span><span class="n">start</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">iter_tell_matches</span><span class="p">(</span><span class="s2">"delve"</span><span class="p">,</span> <span class="n">offset</span><span class="o">=</span><span class="mi">100</span><span class="p">)]</span>
 </span><span id="line-4"><span class="go">[100]</span>
 </span><span id="line-5"><span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">m</span><span class="o">.</span><span class="n">rule_id</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">iter_tell_matches</span><span class="p">(</span><span class="s2">"delve"</span><span class="p">,</span> <span class="n">tiers</span><span class="o">=</span><span class="p">[</span><span class="s2">"E"</span><span class="p">])]</span>
 </span><span id="line-6"><span class="go">[]</span>
+</span><span id="line-7"><span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">m</span><span class="o">.</span><span class="n">matched</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">iter_tell_matches</span><span class="p">(</span><span class="s2">"It is not just fast, but simple."</span><span class="p">)]</span>
+</span><span id="line-8"><span class="go">['is not just fast, but']</span>
 </span></code></pre></div>
 </div>
 <dl class="field-list simple">
@@ -342,7 +346,7 @@ larger document gets offsets into the document.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=cee5022b"></script>
+<script src="../_static/documentation_options.js?v=26ffa1e9"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

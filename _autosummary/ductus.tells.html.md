@@ -101,6 +101,9 @@ Every catalogue hit in `text`, in document order.
 `offset` is added to every position, so a caller scanning one segment of a
 larger document gets offsets into the document.
 
+One phrase is one hit of a rule: where two patterns of the same rule read
+overlapping words, their matches are merged into one that covers both.
+
 ```pycon
 >>> [m.rule_id for m in iter_tell_matches("In conclusion, it's important to note this.")]
 ['summary-closer', 'throat-clearing']
@@ -108,6 +111,8 @@ larger document gets offsets into the document.
 [100]
 >>> [m.rule_id for m in iter_tell_matches("delve", tiers=["E"])]
 []
+>>> [m.matched for m in iter_tell_matches("It is not just fast, but simple.")]
+['is not just fast, but']
 ```
 
 * **Return type:**

@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-24T01:53:31Z",
+  "built_at": "2026-12-24T02:28:31Z",
   "package": {
     "name": "ductus",
-    "version": "0.0.27",
+    "version": "0.0.28",
     "display_name": "ductus",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "6ff35c506a53e1b5feb1c2e09e195b487df64f7d",
-    "short_commit": "6ff35c5",
+    "commit": "7fce087e1b7fcc0512168661c2590a2cea6ff9b3",
+    "short_commit": "7fce087",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/ductus",
-    "commit_url": "https://github.com/addaix/ductus/commit/6ff35c506a53e1b5feb1c2e09e195b487df64f7d",
+    "commit_url": "https://github.com/addaix/ductus/commit/7fce087e1b7fcc0512168661c2590a2cea6ff9b3",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/ductus",
-    "sha": "6ff35c506a53e1b5feb1c2e09e195b487df64f7d",
+    "sha": "7fce087e1b7fcc0512168661c2590a2cea6ff9b3",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51486223371",
-    "run_url": "https://github.com/addaix/ductus/actions/runs/51486223371",
+    "run_id": "51491479396",
+    "run_url": "https://github.com/addaix/ductus/actions/runs/51491479396",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,11 +60,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.27",
+    "latest": "0.0.28",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/ductus && cd ductus\ngit checkout 6ff35c506a53e1b5feb1c2e09e195b487df64f7d\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/ductus && cd ductus\ngit checkout 7fce087e1b7fcc0512168661c2590a2cea6ff9b3\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,
