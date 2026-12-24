@@ -20,7 +20,7 @@ SOURCE = "misc/docs/non-native-calibration.md"
 
 #: Human-written documents called ``leans-machine`` by the defaults (held-out non-native
 #: essays and the 350-document W&I+LOCNESS dev set, both granularities, rounded up).
-DOCUMENT_FALSE_ACCUSATION_RATE = "0.9%"
+DOCUMENT_FALSE_ACCUSATION_RATE = "0.8%"
 
 #: The same, as the natural frequency the interfaces use next to a verdict:
 #: "about one human-written document in {DOCUMENT_ONE_IN}".

@@ -108,3 +108,18 @@ Fixture machine segments flagged (sentence; unchanged by construction): {'llmtra
 So the shipped trade is the one this package's asymmetry asks for: silence over a false accusation. But the numbers also say something the procedure did not ask: **no document threshold in this grid separates machine essays from fluent non-native human essays.** Every configuration that flags more than a handful of machine essays also flags more than 2.5% of some non-native band. That is the branch [`document-verdict-decision.md`](document-verdict-decision.md) holds in reserve, that a document-level verdict may not be supportable from evidence of this kind. Whether to stop emitting one is a separate decision for the package's owner; the measurement here is one input to it.
 
 What follows for the surfaces: a document label is now rare in both directions, so "no-evidence" on a document is an even weaker result than it was. The renderers, the MCP and HTTP descriptions and the skills say so next to the rate.
+
+## Later: one phrase counts once (December 2026)
+
+Two rules could match the same words ("In conclusion," is both a discourse opener and a formulaic closer), and the score then counted one phrase as two pieces of evidence. A phrase now counts once, under the stronger rule. The thresholds did not change; this is the same measurement at the shipped pair (0.35, 0.50), before and after.
+
+| set | granularity | before | after |
+|---|---|---|---|
+| held-out A+B+C | paragraph | 14/1500 (0.9%) | 12/1500 (0.8%) |
+| held-out A+B+C | sentence | 11/1500 (0.7%) | 5/1500 (0.3%) |
+| dev A+B+C+N | paragraph | 3/350 (0.9%) | 2/350 (0.6%) |
+| dev A+B+C+N | sentence | 3/350 (0.9%) | 1/350 (0.3%) |
+| machine synthetic | paragraph | 2/100 (2.0%) | 2/100 (2.0%) |
+| machine synthetic | sentence | 0/100 (0.0%) | 0/100 (0.0%) |
+
+The per-sentence rates did not move. The selection rule above, run again on the new scores, would now pick `SEGMENT_RATE_FULL` = 0.70 with `DOCUMENT_STRENGTH_FLOOR` = 0.40. That pair was not adopted: it calls 6 of the 100 synthetic essays `leans-machine` instead of 2, and 18 of 1,500 held-out human essays instead of 12. Moving the thresholds is a separate decision from counting correctly.
