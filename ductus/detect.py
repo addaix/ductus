@@ -337,6 +337,47 @@ def rhetoric(text: str, span: Span) -> Iterator[Signal]:
         )
 
 
+#: The sentence shapes of :func:`rhetoric` that a catalogue rule also names, and that
+#: rule. Each detector finds them when it is used alone; :func:`one_per_phrase` keeps
+#: the catalogue's when both did.
+ALSO_IN_CATALOGUE: dict[str, tuple[str, ...]] = {
+    "not-x-but-y": ("contrastive-negation",),
+    "discourse-opener": ("empty-transition", "filler-adverb"),
+}
+
+
+def one_per_phrase(signals: Sequence[Signal]) -> list[Signal]:
+    """``signals`` without the shapes the catalogue already reported on the same words.
+
+    One phrase is one signal: counted twice, it would weigh twice what the catalogue
+    says it is worth.
+
+    >>> from ductus.base import Span
+    >>> t = "Moreover, it is not just fast, but simple."
+    >>> span = Span.of(t, 0, len(t))
+    >>> both = [*tells(t, span), *rhetoric(t, span)]
+    >>> [s.name for s in both]
+    ['empty-transition', 'contrastive-negation', 'not-x-but-y', 'discourse-opener']
+    >>> [s.name for s in one_per_phrase(both)]
+    ['empty-transition', 'contrastive-negation']
+    """
+
+    hits = [s for s in signals if s.detector == "tells" and s.span]
+
+    def reported(signal: Signal) -> bool:
+        if signal.detector != "rhetoric" or not signal.span:
+            return False
+        rules = ALSO_IN_CATALOGUE.get(signal.name, ())
+        return any(
+            hit.name in rules
+            and hit.span.start < signal.span.end
+            and signal.span.start < hit.span.end
+            for hit in hits
+        )
+
+    return [s for s in signals if not reported(s)]
+
+
 # -------------------------------------------------------------------------- rhythm
 
 
