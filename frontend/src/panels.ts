@@ -46,7 +46,20 @@ const LABEL_TEXT: Record<string, string> = {
   'leans-human': 'This text carries more human-leaning signals than machine-leaning ones.',
   'mixed-signals': 'This text carries signals pointing both ways.',
   uncertain: 'The evidence here is too thin to lean either way.',
-  'no-evidence': 'None of the deterministic checks matched anything in this text.',
+  'no-evidence': 'None of the checks matched anything in this text.',
+}
+
+/**
+ * The document's label, as a sentence. `no-evidence` covers two cases: nothing matched, or
+ * something did and it is too little for a text of this length (`DOCUMENT_STRENGTH_FLOOR`
+ * in ductus/score.py). The second is the usual one, and its findings are listed below.
+ */
+export function labelText(label: string, findings: number): string {
+  if (label === 'no-evidence' && findings > 0) {
+    return `The checks found something (${findings} ${findings === 1 ? 'finding' : 'findings'}, listed below), ` +
+      'but too little for a label on the text as a whole.'
+  }
+  return LABEL_TEXT[label] ?? label
 }
 
 /**
@@ -104,7 +117,7 @@ export function verdictPanel(state: State): HTMLElement {
       el('span', { class: 'verdict-meta' },
         `${state.report.segments.length} ${state.report.segmenter}(s), ` +
         `${state.report.n_chars} characters`)),
-    el('p', { class: 'verdict-sentence' }, LABEL_TEXT[doc.label] ?? doc.label),
+    el('p', { class: 'verdict-sentence' }, labelText(doc.label, state.signals.length)),
     leanBar(doc.lean, doc.strength),
   )
 
@@ -135,7 +148,7 @@ export function verdictPanel(state: State): HTMLElement {
           'A flagged ', el('em', {}, 'sentence'), ' below is much better evidence ' +
           'than this document-level label. Read the findings, not the colour.')),
     )
-  } else if (doc.label === 'no-evidence' || state.signals.length === 0) {
+  } else if (state.signals.length === 0) {
     panel.append(
       el('div', { class: 'honesty' },
         el('p', {},
@@ -270,8 +283,8 @@ export function limitsPanel(report: Report | null): HTMLElement {
       el('li', {},
         el('strong', {}, 'Measured error rate: about one human-written document in ' +
           `${LIMITS.documentOneIn} is called machine-leaning.`),
-        ' Per sentence it is far lower, which is why a flagged sentence is much ' +
-        'better evidence than a flagged document.'),
+        ` Per sentence it is ${LIMITS.sentenceFalseFlagRange}, depending on who wrote it, ` +
+        'so a long text can hold a flagged sentence whoever wrote it.'),
       el('li', {},
         el('strong', {}, 'Biased toward formal, fluent writing.'),
         ' The checks fire on tricolons, "not X but Y", and discourse openers — things ' +
