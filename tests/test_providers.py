@@ -313,7 +313,8 @@ def test_switching_on_writes_the_users_own_file_and_nothing_else(config):
     assert any("no API key" in m for m in done["missing"])
     saved = outside._settings_for("pangram")
     assert saved.enabled and saved.max_chars == 500
-    assert oct(os.stat(config.path).st_mode & 0o777) == "0o600"
+    if os.name == "posix":  # Windows has no owner-only mode bits to check
+        assert oct(os.stat(config.path).st_mode & 0o777) == "0o600"
     with own_python():
         assert tools.switch_on("pangram")["changed"] is False
         assert tools.switch_off("pangram")["changed"] is True
@@ -324,7 +325,8 @@ def test_switching_on_creates_the_file_when_there_is_none(config):
     assert not config.path.exists()
     with own_python():
         tools.switch_on("gptzero")
-    assert oct(os.stat(config.path).st_mode & 0o777) == "0o600"
+    if os.name == "posix":  # Windows has no owner-only mode bits to check
+        assert oct(os.stat(config.path).st_mode & 0o777) == "0o600"
     assert outside._settings_for("gptzero").enabled
 
 
