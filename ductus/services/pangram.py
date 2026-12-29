@@ -38,6 +38,8 @@ LABELS = {
     "Human Written": "human",
 }
 BANDS = {"High": "strong", "Medium": "moderate", "Low": "weak"}
+#: What it may call the whole text (``prediction_short``). Any other word is dropped.
+WHOLE_TEXT_WORDS = ("AI", "Human", "Mixed", "AI-Assisted")
 
 
 def request(text: str) -> Request:
@@ -82,7 +84,9 @@ def read(first: Any, call: Callable, wait: Callable) -> Answer:
         passages,
         version=str(result["version"]),
         unread=len(windows) - len(passages),
-        document=str(result.get("prediction_short") or ""),
+        document=word
+        if (word := result.get("prediction_short")) in WHOLE_TEXT_WORDS
+        else "",
         raw=result,
     )
 

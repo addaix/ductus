@@ -166,10 +166,13 @@ export class DuctusClient {
    *
    * The facade's registry, in one list: the detectors that run here (``kind``:
    * ``here``, or ``local model`` for those that need the ``[local]`` extra), and the
-   * outside services, with their host, price, what they keep, what they return,
-   * whether you have switched them on, and whether a key is set (never the key).
+   * outside services, with their host, price, what they keep, what they return, and,
+   * from your own command line or Python only, whether you have switched them on and
+   * whether a key is set (never the key).
    *
    * >>> by_kind = {p["name"]: p["kind"] for p in providers()}
+   * >>> "switched_on" in next(p for p in providers() if p["name"] == "pangram")
+   * False
    * >>> by_kind["tells"], by_kind["classifier"], by_kind["pangram"]
    * ('here', 'local model', 'outside service')
    */

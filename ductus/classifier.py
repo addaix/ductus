@@ -35,6 +35,8 @@ number never reaches a report.
 
 from __future__ import annotations
 
+import hashlib
+from collections import OrderedDict
 from collections.abc import Iterator, Sequence
 from functools import lru_cache
 
@@ -43,9 +45,11 @@ from ductus.base import Signal, Span
 __all__ = [
     "AI_LABEL",
     "CLASSIFIER_MODEL",
+    "CLASSIFIER_REVISION",
     "HUMAN_BANDS",
     "MACHINE_BANDS",
     "MAX_TOKENS",
+    "MEASURED_CUTS",
     "MIN_WORDS",
     "band_for",
     "classifier",
@@ -53,6 +57,9 @@ __all__ = [
 ]
 
 CLASSIFIER_MODEL = "MayZhou/e5-small-lora-ai-generated-detector"
+#: The exact weights that were measured (the model card read 29 Dec 2026: MIT). Pinned,
+#: because cuts measured on one set of weights say nothing about the next push.
+CLASSIFIER_REVISION = "483fc4969592dc20e00e5130e7187b5dd25dbcc7"
 #: The index of the machine class in the default model's output (its card: LABEL_1).
 AI_LABEL = 1
 #: The model reads at most this many tokens at once; a longer span is read in windows
@@ -74,6 +81,12 @@ HUMAN_BANDS: tuple[tuple[float, str, float], ...] = (
     (0.30, "moderate", 0.30),
 )
 
+#: Cuts that were measured, by ``(model, revision)``. A model that is not here gets no
+#: cuts from ductus: pass ``machine_bands=`` and ``human_bands=`` measured for it.
+MEASURED_CUTS: dict[tuple[str, str], tuple[tuple, tuple]] = {
+    (CLASSIFIER_MODEL, CLASSIFIER_REVISION): (MACHINE_BANDS, HUMAN_BANDS),
+}
+
 
 def band_for(
     score: float,
@@ -92,23 +105,56 @@ def band_for(
 
 
 @lru_cache(maxsize=2)
-def _load(model_id: str, device: str):
-    """Tokenizer and model, loaded once per id and kept warm."""
+def _load(model_id: str, revision: str | None, device: str):
+    """Tokenizer and model, loaded once per id and revision and kept warm."""
     from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-    tokenizer = AutoTokenizer.from_pretrained(model_id)
-    model = AutoModelForSequenceClassification.from_pretrained(model_id).to(device)
+    tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision)
+    model = AutoModelForSequenceClassification.from_pretrained(
+        model_id, revision=revision, use_safetensors=True
+    ).to(device)
     model.eval()
     return tokenizer, model
 
 
-@lru_cache(maxsize=4096)
-def machine_score(quote: str, model_id: str, ai_label: int, device: str) -> float:
-    """The model's share for its machine class, over windows of :data:`MAX_TOKENS`."""
-    from ductus.curvature import _torch
+#: The inputs a sequence classifier takes; a tokenizer may return more.
+_MODEL_INPUTS = ("input_ids", "attention_mask", "token_type_ids")
 
-    torch = _torch()
-    tokenizer, model = _load(model_id, device)
+
+#: Scores already computed, by a digest of the passage and the model: bounded, and
+#: holding no text, whatever the size of the passages.
+_SCORES: OrderedDict[tuple, float] = OrderedDict()
+_SCORES_KEPT = 4096
+
+
+def machine_score(
+    quote: str,
+    *,
+    model: str = CLASSIFIER_MODEL,
+    revision: str | None = CLASSIFIER_REVISION,
+    ai_label: int = AI_LABEL,
+    device: str = "cpu",
+) -> float:
+    """The model's share for its machine class, over windows of :data:`MAX_TOKENS`."""
+    digest = hashlib.sha256(quote.encode("utf-8", "surrogatepass")).digest()
+    key = (digest, model, revision, ai_label, device)
+    if key in _SCORES:
+        _SCORES.move_to_end(key)
+        return _SCORES[key]
+    score = _score(quote, model, revision, ai_label, device)
+    _SCORES[key] = score
+    if len(_SCORES) > _SCORES_KEPT:
+        _SCORES.popitem(last=False)
+    return score
+
+
+def _score(
+    quote: str, model: str, revision: str | None, ai_label: int, device: str
+) -> float:
+    from ductus.curvature import require_torch
+
+    torch = require_torch()
+    tokenizer, loaded = _load(model, revision, device)
     enc = tokenizer(
         quote,
         truncation=True,
@@ -117,11 +163,11 @@ def machine_score(quote: str, model_id: str, ai_label: int, device: str) -> floa
         padding=True,
         return_tensors="pt",
     )
-    enc.pop("overflow_to_sample_mapping", None)
+    inputs = {k: enc[k].to(device) for k in _MODEL_INPUTS if k in enc}
     with torch.no_grad():
-        logits = model(**{k: v.to(device) for k, v in enc.items()}).logits
+        logits = loaded(**inputs).logits
     shares = torch.softmax(logits, dim=-1)[:, ai_label]
-    lengths = enc["attention_mask"].sum(dim=1).to(shares.dtype).to(shares.device)
+    lengths = inputs["attention_mask"].sum(dim=1).to(shares.dtype)
     return float((shares * lengths).sum() / lengths.sum())
 
 
@@ -130,19 +176,41 @@ def classifier(
     span: Span,
     *,
     model: str = CLASSIFIER_MODEL,
+    revision: str | None = CLASSIFIER_REVISION,
     ai_label: int = AI_LABEL,
     device: str | None = None,
     min_words: int = MIN_WORDS,
-    machine_bands: Sequence[tuple[float, str, float]] = MACHINE_BANDS,
-    human_bands: Sequence[tuple[float, str, float]] = HUMAN_BANDS,
+    machine_bands: Sequence[tuple[float, str, float]] | None = None,
+    human_bands: Sequence[tuple[float, str, float]] | None = None,
 ) -> Iterator[Signal]:
-    """An open classifier's reading of the span, banded; nothing in the middle."""
-    from ductus.curvature import _pick_device
+    """An open classifier's reading of the span, banded; nothing in the middle.
 
+    The cuts are the ones measured for ``(model, revision)`` (:data:`MEASURED_CUTS`). A
+    model with none measured must be given ``machine_bands=`` and ``human_bands=``;
+    ductus does not lend one model's cuts to another.
+    """
+    from ductus.curvature import pick_device
+
+    if machine_bands is None or human_bands is None:
+        measured = MEASURED_CUTS.get((model, revision))
+        if measured is None:
+            raise ValueError(
+                f"no cuts were measured for {model} at revision {revision}; measure "
+                "them (misc/measure_false_positives.py --classifier) and pass "
+                "machine_bands= and human_bands="
+            )
+        machine_bands = measured[0] if machine_bands is None else machine_bands
+        human_bands = measured[1] if human_bands is None else human_bands
     quote = text[span.start : span.end]
     if len(quote.split()) < min_words:
         return
-    score = machine_score(quote, model, ai_label, _pick_device(device))
+    score = machine_score(
+        quote,
+        model=model,
+        revision=revision,
+        ai_label=ai_label,
+        device=pick_device(device),
+    )
     found = band_for(score, machine_bands=machine_bands, human_bands=human_bands)
     if found is None:
         return

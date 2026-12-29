@@ -149,6 +149,11 @@ def cli():
     return outside.calling_from("cli")
 
 
+def own_python():
+    """As the user's own Python calls a verb."""
+    return outside.calling_from("python")
+
+
 def signals_of(report, detector):
     return [(s.direction, s.span.quote) for s in report.signals if s.detector == detector]
 
@@ -302,14 +307,14 @@ def test_a_bearer_service_gets_its_key_as_a_bearer(config, fake, monkeypatch):
 
 def test_switching_on_writes_the_users_own_file_and_nothing_else(config):
     config({"outside": {"pangram": {"max_chars": 500}}})
-    with cli():
+    with own_python():
         done = tools.switch_on("pangram")
     assert done["changed"] and done["enabled"]
     assert any("no API key" in m for m in done["missing"])
     saved = outside._settings_for("pangram")
     assert saved.enabled and saved.max_chars == 500
     assert oct(os.stat(config.path).st_mode & 0o777) == "0o600"
-    with cli():
+    with own_python():
         assert tools.switch_on("pangram")["changed"] is False
         assert tools.switch_off("pangram")["changed"] is True
     assert outside._settings_for("pangram").enabled is False
@@ -317,7 +322,7 @@ def test_switching_on_writes_the_users_own_file_and_nothing_else(config):
 
 def test_switching_on_creates_the_file_when_there_is_none(config):
     assert not config.path.exists()
-    with cli():
+    with own_python():
         tools.switch_on("gptzero")
     assert oct(os.stat(config.path).st_mode & 0o777) == "0o600"
     assert outside._settings_for("gptzero").enabled
@@ -325,7 +330,7 @@ def test_switching_on_creates_the_file_when_there_is_none(config):
 
 def test_a_file_with_comments_is_not_rewritten(config):
     config("# mine\noutside:\n  pangram:\n    max_chars: 500\n")
-    with cli(), pytest.raises(OutsideRefused, match="comments"):
+    with own_python(), pytest.raises(OutsideRefused, match="comments"):
         tools.switch_on("pangram")
     assert "# mine" in config.path.read_text()
 
@@ -356,7 +361,8 @@ def test_the_switches_are_on_no_remote_surface():
 
 
 def test_providers_lists_every_reader_and_never_a_key(allowed):
-    listed = {p["name"]: p for p in tools.providers()}
+    with cli():
+        listed = {p["name"]: p for p in tools.providers()}
     assert set(listed) >= {"tells", "classifier", "pangram", "gptzero"}
     assert listed["pangram"]["switched_on"] and listed["pangram"]["key"] == "set"
     assert KEY not in json.dumps(listed)
@@ -364,7 +370,8 @@ def test_providers_lists_every_reader_and_never_a_key(allowed):
 
 def test_providers_survives_a_broken_configuration(config):
     config("outside: [")
-    listed = {p["name"]: p for p in tools.providers()}
+    with cli():
+        listed = {p["name"]: p for p in tools.providers()}
     assert listed["pangram"]["switched_on"] is False and "problem" in listed["pangram"]
 
 
@@ -379,12 +386,13 @@ def test_compare_shows_each_reader_and_asks_only_those_switched_on(
     with cli():
         out = json.loads(tools.compare(TEXT, "pangram,gptzero", format="json"))
     rows = {r["reader"].split()[0]: r for r in out["readers"]}
-    assert rows["pangram"]["whole_text"] == "'Mixed' (its words)"
+    assert rows["pangram"]["whole_text"] == "Mixed"
+    assert rows["pangram"]["verdict"] == ""
     assert rows["pangram"]["machine"] == 1
     assert rows["gptzero"]["where"] == "not asked"
     assert "not switched on" in rows["gptzero"]["note"]
     assert fake.to("gptzero") == [] and len(fake.to("pangram")) == 2
-    assert out["readers"][0]["whole_text"] == ductus.gauge(TEXT).document.label
+    assert out["readers"][0]["verdict"] == ductus.gauge(TEXT).document.label
 
 
 def test_compare_in_markdown_says_the_text_left(allowed):
@@ -396,7 +404,7 @@ def test_compare_in_markdown_says_the_text_left(allowed):
 
 
 def test_compare_refuses_a_reader_it_does_not_know():
-    with pytest.raises(KeyError, match="unknown reader"):
+    with pytest.raises(ValueError, match="unknown reader"):
         tools.compare(TEXT, "nobody")
 
 
@@ -417,9 +425,9 @@ def scored(monkeypatch):
     monkeypatch.setattr(
         classifier_module,
         "machine_score",
-        lambda quote, *a: scores.get(quote.strip(), 0.5),
+        lambda quote, **kw: scores.get(quote.strip(), 0.5),
     )
-    monkeypatch.setattr("ductus.curvature._pick_device", lambda device: "cpu")
+    monkeypatch.setattr("ductus.curvature.pick_device", lambda device: "cpu")
     return scores
 
 
@@ -455,3 +463,143 @@ def test_the_classifier_is_opt_in_and_needs_the_local_extra():
 def test_a_request_is_never_sent_by_building_it():
     assert isinstance(pangram.request(TEXT), Request)
     assert isinstance(gptzero.request(TEXT), Request)
+
+
+# -------------------------------------------------------------- after the reviews
+
+
+@pytest.mark.parametrize(
+    "service, field, value",
+    [
+        ("gptzero", "confidence_category", "0.97"),
+        ("gptzero", "predicted_class", "0.873194"),
+        ("pangram", "prediction_short", "87.3 AI"),
+    ],
+)
+def test_no_number_can_reach_a_report_through_a_whole_text_word(
+    service, field, value, allowed, fake
+):
+    if service == "gptzero":
+        fake.gptzero["documents"][0][field] = value
+    else:
+        fake.pangram[field] = value
+    report = ductus.gauge(TEXT, detectors=[service])
+    rendered = ductus.to_json(report) + ductus.to_markdown(report, text=TEXT)
+    assert value not in rendered
+    assert not any(c.isdigit() for c in report.meta["outside"][0]["document_said"])
+
+
+def test_an_undocumented_category_counts_every_sentence_as_unread(allowed, fake):
+    fake.gptzero = gptzero_answer("ai", "very high", SLICK_SENTENCES)
+    report = ductus.gauge(TEXT, detectors=["gptzero"])
+    [o] = report.meta["outside"]
+    assert o["left_out"] == 4 and o["document_said"] == ""
+
+
+def test_reject_gives_no_word_for_the_whole_text(allowed, fake):
+    fake.gptzero = gptzero_answer("ai", "reject", SLICK_SENTENCES)
+    report = ductus.gauge(TEXT, detectors=["gptzero"])
+    assert report.meta["outside"][0]["document_said"] == ""
+
+
+def test_a_gptzero_sentence_never_weighs_more_than_moderate(allowed):
+    report = ductus.gauge(TEXT, detectors=["gptzero"], segmenter="sentence")
+    assert {s.weight for s in report.signals if s.detector == "gptzero"} == {
+        outside.WEIGHTS[("machine", "moderate")]
+    }
+
+
+@pytest.mark.parametrize("option", ["text", "public_dashboard_link"])
+def test_a_service_cannot_declare_the_text_or_a_switch_as_an_option(option):
+    from dataclasses import replace
+
+    with pytest.raises(ValueError, match="only plain-word fields"):
+        replace(pangram.SERVICE, options=((option, "no"),))
+
+
+def test_a_budget_stops_a_text_that_would_cost_more(config, fake, monkeypatch):
+    config({"outside": {"pangram": {"enabled": True, "max_cost_usd": 0.05}}})
+    monkeypatch.setenv("PANGRAM_API_KEY", KEY)
+    long = " ".join(["word"] * 150)
+    report = ductus.gauge(long, detectors=["pangram"])
+    [o] = report.meta["outside"]
+    assert o["text_left"] == "no" and "budget" in o["why"]
+    assert fake.requests == []
+    assert any("budget" in m for m in preview("pangram", long)["missing"])
+
+
+def test_the_command_line_switch_needs_a_terminal(config):
+    with pytest.raises(OutsideRefused, match="your own terminal"):
+        outside.switch("pangram", on=True, surface="cli", interactive=lambda: False)
+    done = outside.switch("pangram", on=True, surface="cli", interactive=lambda: True)
+    assert done["changed"] and done["host"] == "text.external-api.pangram.com"
+    assert "stores" in done["keeps"] and "$0.05" in done["price"]
+
+
+def test_a_linked_configuration_is_written_through(config, tmp_path, monkeypatch):
+    real = tmp_path / "dotfiles" / "ductus.yaml"
+    real.parent.mkdir()
+    real.write_text("outside:\n  pangram:\n    max_chars: 500\n")
+    real.chmod(0o600)
+    link = tmp_path / "linked.yaml"
+    link.symlink_to(real)
+    monkeypatch.setattr(outside, "config_path", lambda: str(link))
+    outside.switch("pangram", on=True, surface="python")
+    assert link.is_symlink() and "enabled: true" in real.read_text()
+
+
+def test_an_empty_outside_block_can_be_switched(config):
+    config("outside:\n")
+    outside.switch("gptzero", on=True, surface="python")
+    assert outside._settings_for("gptzero").enabled
+
+
+def test_a_value_yaml_reads_as_a_date_gets_a_helpful_refusal(config, monkeypatch):
+    config(
+        "outside:\n  gptzero:\n    enabled: true\n    options:\n      modelVersion: 2025-01-09\n"
+    )
+    with pytest.raises(OutsideRefused, match="in quotes"):
+        outside._settings_for("gptzero")
+
+
+def test_providers_over_a_remote_surface_says_nothing_about_your_switches(allowed):
+    with outside.calling_from("mcp"):
+        listed = {p["name"]: p for p in tools.providers()}
+    assert "switched_on" not in listed["pangram"] and "key" not in listed["pangram"]
+
+
+def test_no_opaque_evidence_weighs_more_than_the_ceiling():
+    from ductus.base import OPAQUE_WEIGHT_CEILING
+    from ductus.curvature import BANDS
+
+    weights = [
+        *outside.WEIGHTS.values(),
+        *(w for _, w in BANDS),
+        *(w for *_, w in classifier_module.MACHINE_BANDS + classifier_module.HUMAN_BANDS),
+    ]
+    assert max(weights) <= OPAQUE_WEIGHT_CEILING
+
+
+def test_a_model_without_measured_cuts_is_not_lent_anothers(scored):
+    with pytest.raises(ValueError, match="no cuts were measured"):
+        ductus.gauge(
+            TEXT,
+            detectors=[
+                lambda t, s: classifier_module.classifier(t, s, model="someone/else")
+            ],
+        )
+
+
+def test_the_classifier_is_pinned_to_the_measured_weights():
+    assert len(classifier_module.CLASSIFIER_REVISION) == 40
+    assert (
+        classifier_module.CLASSIFIER_MODEL,
+        classifier_module.CLASSIFIER_REVISION,
+    ) in classifier_module.MEASURED_CUTS
+
+
+def test_a_request_keeps_the_text_and_the_key_out_of_its_repr():
+    r = outside.in_header("x-api-key")(
+        Request("POST", "https://x.invalid", {"t": TEXT}), KEY
+    )
+    assert TEXT not in repr(r) and KEY not in repr(r)

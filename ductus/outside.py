@@ -279,6 +279,7 @@ class _Settings:
     api_key: str | None = field(default=None, repr=False)
     max_chars: int | None = None
     timeout: float | None = None
+    max_cost_usd: float | None = None
     options: tuple[tuple[str, str], ...] = ()
 
 
@@ -301,24 +302,38 @@ _CHECKS: dict[str, tuple[Callable[[Any], bool], str]] = {
         lambda v: type(v) in (int, float) and 0 < v <= 3600,
         "a number of seconds, above 0 and at most 3600",
     ),
+    "max_cost_usd": (
+        lambda v: type(v) in (int, float) and v > 0,
+        "a number of dollars above 0: a text estimated to cost more is not sent",
+    ),
     "options": (
-        lambda v: isinstance(v, dict)
-        and all(
-            isinstance(k, str) and isinstance(x, str) and _OPTION_VALUE.fullmatch(x)
-            for k, x in v.items()
+        lambda v: (
+            isinstance(v, dict)
+            and all(
+                isinstance(k, str) and isinstance(x, str) and _OPTION_VALUE.fullmatch(x)
+                for k, x in v.items()
+            )
         ),
-        "a mapping of option names to short plain words (letters, digits, . : - _)",
+        (
+            "a mapping of option names to short plain words (letters, digits, . : - _), "
+            "each in quotes so YAML does not read it as a number or a date"
+        ),
     ),
 }
 
 
-def _settings_for(name: str) -> _Settings:
-    """Read the user's settings for ``name``. No file, or no entry, means off.
+def _settings_for(service: str | Service) -> _Settings:
+    """Read the user's settings for ``service``. No file, or no entry, means off.
+
+    Its options are checked against the ones ``service`` declares; a name is looked up
+    in :data:`SERVICES` for that, and a service that is not there takes none.
 
     A file that cannot be understood is refused rather than skipped, and the message
     never quotes it: the line with the mistake may be the one with the key. So is a file
     that somebody else owns or could have written, since it speaks for the user.
     """
+    name = service.name if isinstance(service, Service) else service
+    found = service if isinstance(service, Service) else SERVICES.get(name)
     path = config_path()
     if path is None or not os.path.isfile(path):
         return _Settings()
@@ -353,7 +368,7 @@ def _settings_for(name: str) -> _Settings:
             raise OutsideRefused(
                 f"{CONFIG_SHOWN}: outside.{name}.{key} must be {expected}"
             )
-    declared = dict(SERVICES[name].options) if name in SERVICES else {}
+    declared = dict(found.options) if found else {}
     if unknown := sorted(set(block.get("options", {})) - set(declared)):
         raise OutsideRefused(
             f"{CONFIG_SHOWN}: outside.{name}.options has {unknown}, which "
@@ -391,9 +406,14 @@ def standing(service: str | Service) -> dict[str, Any]:
     """
     service = _service(service)
     try:
-        settings = _settings_for(service.name)
+        settings = _settings_for(service)
     except OutsideRefused as e:
-        return {"switched_on": False, "key": "unknown", "allow_from": [], "problem": str(e)}
+        return {
+            "switched_on": False,
+            "key": "unknown",
+            "allow_from": [],
+            "problem": str(e),
+        }
     return {
         "switched_on": settings.enabled,
         "key": "set" if _key(service, settings) else "missing",
@@ -401,20 +421,34 @@ def standing(service: str | Service) -> dict[str, Any]:
     }
 
 
-def switch(service: str | Service, *, on: bool, surface: str) -> dict[str, Any]:
+#: A YAML comment: a ``#`` at the start of a line or after white space.
+_COMMENT = re.compile(r"(^|\s)#", re.MULTILINE)
+
+
+def switch(
+    service: str | Service,
+    *,
+    on: bool,
+    surface: str,
+    interactive: Callable[[], bool] = lambda: sys.stdin.isatty(),
+) -> dict[str, Any]:
     """Set ``enabled`` for ``service`` in the user's own file. The consent, written down.
 
     This is what editing :data:`CONFIG_SHOWN` by hand does, and nothing more: it changes
     ``enabled`` and leaves every other setting as it was. It works only from the user's
-    own command line or Python (``surface`` is ``cli`` or ``python``); over MCP or HTTP it
-    is refused, since a caller there is not necessarily the person the file speaks for.
-    A file with comments is refused rather than rewritten, because rewriting would lose
-    them; the message says what to add by hand. The file is written as the user's own,
-    readable only by them.
+    own Python (``surface="python"``) or their own command line (``"cli"``), and there
+    only in a terminal, so a program running the command without one (an agent's shell)
+    is refused; over MCP or HTTP it is refused, since a caller there is not necessarily
+    the person the file speaks for. A file with comments is refused rather than
+    rewritten, because rewriting would lose them; the message says what to add by hand.
+    A configuration that is a link is written through to the file it points at. The
+    file is written whole or not at all, readable only by the user.
 
-    The answer says whether anything changed and what, if anything, still stops a text
-    from being sent (a key, typically).
+    The answer repeats where the text would go, the price and what is kept, and says
+    what, if anything, still stops a text from being sent (a key, typically).
     """
+    import tempfile
+
     import yaml
 
     service = _service(service)
@@ -423,9 +457,15 @@ def switch(service: str | Service, *, on: bool, surface: str) -> dict[str, Any]:
             f"{service.title} can be switched on or off only from your own command line "
             f"or Python, or by editing {CONFIG_SHOWN}"
         )
+    if surface == "cli" and not interactive():
+        raise OutsideRefused(
+            f"switching {service.title} on or off is your decision, so it is done in your "
+            f"own terminal, not by a program; or edit {CONFIG_SHOWN} yourself"
+        )
     path = config_path()
     if path is None:
         raise OutsideRefused("this user has no home folder, so there is nowhere to write")
+    path = os.path.realpath(path)
     by_hand = (
         f"set `enabled: {str(on).lower()}` under `outside: {service.name}:` in "
         f"{CONFIG_SHOWN} yourself"
@@ -435,25 +475,30 @@ def switch(service: str | Service, *, on: bool, surface: str) -> dict[str, Any]:
         with open(path, encoding="utf-8") as f:
             _refuse_if_not_the_users_own(os.fstat(f.fileno()))
             content = f.read()
-        if "#" in content:
+        if _COMMENT.search(content):
             raise OutsideRefused(
                 f"{CONFIG_SHOWN} has comments, which rewriting it would lose; {by_hand}"
             )
-        _settings_for(service.name)  # refuses a file it could not read back
+        _settings_for(service)  # refuses a file it could not read back
         data = yaml.safe_load(content) or {}
-    if not isinstance(data, dict) or not isinstance(data.get("outside", {}), dict):
+    if isinstance(data, dict) and data.get("outside") is None:
+        data["outside"] = {}
+    if not isinstance(data, dict) or not isinstance(data["outside"], dict):
         raise OutsideRefused(f"{CONFIG_SHOWN} has an unexpected shape; {by_hand}")
-    entry = data.setdefault("outside", {}).setdefault(service.name, {}) or {}
+    entry = data["outside"].get(service.name) or {}
     data["outside"][service.name] = entry
     changed = entry.get("enabled", False) is not on
     entry["enabled"] = on
     if changed:
-        os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
-        fresh = f"{path}.{os.getpid()}.tmp"
-        fd = os.open(fresh, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        folder = os.path.dirname(path)
+        os.makedirs(folder, mode=0o700, exist_ok=True)
+        fd, fresh = tempfile.mkstemp(dir=folder, prefix=".config.", suffix=".tmp")
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 yaml.safe_dump(data, f, sort_keys=False)
+                f.flush()
+                os.fsync(f.fileno())
+            os.chmod(fresh, 0o600)
             os.replace(fresh, path)
         finally:
             if os.path.exists(fresh):
@@ -463,6 +508,9 @@ def switch(service: str | Service, *, on: bool, surface: str) -> dict[str, Any]:
         "enabled": on,
         "changed": changed,
         "config": CONFIG_SHOWN,
+        "host": service.host,
+        "price": service.price,
+        "keeps": service.keeps,
         "missing": missing_for(service, surface=surface) if on else [],
     }
 
@@ -504,7 +552,7 @@ def missing_for(service: str | Service, *, surface: str) -> list[str]:
     already done by the time anything calls this; the rest is the user's.
     """
     service = _service(service)
-    settings = _settings_for(service.name)
+    settings = _settings_for(service)
     missing = []
     if not settings.enabled:
         missing.append(
@@ -538,8 +586,16 @@ def _limits(service: Service, settings: _Settings) -> tuple[int, float]:
     )
 
 
-def _unsendable(service: Service, text: str, max_chars: int) -> str:
+def _unsendable(
+    service: Service, text: str, max_chars: int, max_cost: float | None = None
+) -> str:
     """Why this text would not be sent whatever the permissions, or an empty string."""
+    if max_cost is not None and service.cost_usd(text) > max_cost:
+        return (
+            f"its estimated cost, ${service.cost_usd(text):.2f}, is over the budget of "
+            f"${max_cost:.2f} (`max_cost_usd` under `outside: {service.name}:` in "
+            f"{CONFIG_SHOWN})"
+        )
     if len(text) > max_chars:
         return (
             f"the text has {len(text):,} characters and the limit is {max_chars:,} "
@@ -576,10 +632,10 @@ def preview(service: str | Service, text: str, *, surface: str | None = None) ->
     (False, 'https://text.external-api.pangram.com/task', 0.1)
     """
     service = _service(service)
-    settings = _settings_for(service.name)
+    settings = _settings_for(service)
     max_chars, timeout = _limits(service, settings)
     missing = missing_for(service, surface=surface or current_surface())
-    if why := _unsendable(service, text, max_chars):
+    if why := _unsendable(service, text, max_chars, settings.max_cost_usd):
         missing.append(why)
     placeholder = f"<your key, from the configuration or {service.key_env}>"
     request = service.auth(_request_for(service, text, settings), placeholder)
@@ -665,7 +721,9 @@ def _ask(
         learned = {
             "status": "answered",
             "version": re.sub(r"[^\w.-]", "", str(answer.version))[:20],
-            "document_said": re.sub(r"[^\w ,.-]", "", str(answer.document))[:60],
+            # Adapters already keep to a fixed vocabulary; no digit gets through here
+            # either, so no number can reach a report by this road.
+            "document_said": re.sub(r"[^A-Za-z ,-]", "", str(answer.document))[:60],
             "said": said,
             "left_out": len(found) - len(placed) + answer.unread,
         }
@@ -836,12 +894,12 @@ def outside_detector(
                     + "; and ".join(missing)
                     + "."
                 )
-        return _settings_for(service.name)
+        return _settings_for(service)
 
     def ask(text: str, key_of: bytes) -> None:
         settings = refuse_unless_allowed()
         max_chars, timeout = _limits(service, settings)
-        why = _unsendable(service, text, max_chars)
+        why = _unsendable(service, text, max_chars, settings.max_cost_usd)
         facts: dict[str, Any] = {
             "service": service.name,
             "title": service.title,

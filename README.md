@@ -101,7 +101,7 @@ See what would be sent, where and at what cost. This sends nothing and needs no 
 ductus would-send draft.md pangram
 ```
 
-To use one, **two things must both be true**. First, switch it on, which writes `enabled: true` into your own `~/.config/ductus/config.yaml` (from your command line only, never over MCP or HTTP; `switch-off` undoes it):
+To use one, **two things must both be true**. First, switch it on, which writes `enabled: true` into your own `~/.config/ductus/config.yaml` (in your own terminal only: never over MCP or HTTP, nor by a program without a terminal; `switch-off` undoes it):
 
 ```bash
 ductus switch-on pangram
@@ -116,6 +116,7 @@ outside:
     # allow_from: [mcp, http]   # only if callers over MCP or HTTP may use it too
     # max_chars: 20000          # a longer text is not sent
     # timeout: 60               # seconds, for the whole exchange
+    # max_cost_usd: 1.00        # a text estimated to cost more is not sent
     # api_key: "..."            # or leave it in PANGRAM_API_KEY
     # options: {model: pangram-4}   # only the request fields the service declares
 ```

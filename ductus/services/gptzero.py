@@ -14,16 +14,20 @@ not read.
 
 **How its words become passages.** GPTZero states a confidence for its call on the
 whole text, and only a yes or no for each sentence. So a sentence weighs only as firmly
-as the document call that agrees with it:
+as the document call that agrees with it, and never more than ``moderate``: the vendor
+rates its confidence for the document, not for any one sentence, and ductus does not
+invent a sentence-level band it never published.
 
-- a highlighted sentence argues *machine*, in the band of the call, when the call is
-  ``ai`` or ``mixed``; under a ``human`` call it stands alone and is weak, which says
-  nothing;
+- a highlighted sentence argues *machine*, in the band of the call (at most moderate),
+  when the call is ``ai`` or ``mixed``; under a ``human`` call it stands alone and is
+  weak, which says nothing;
 - under a ``human`` call, a sentence it did not highlight argues *human*, in the band
-  of the call;
+  of the call (at most moderate);
 - under an ``ai`` or ``mixed`` call, a sentence it did not highlight gets no statement:
   not being highlighted is not being called human;
-- ``reject`` (its own "too uncertain to call") means no statement about anything.
+- ``reject`` (its own "too uncertain to call") means no statement about anything, and
+  no word for the whole text either. A class or category it has not documented is the
+  same, and every sentence counts as unread.
 
 >>> SERVICE.host
 'api.gptzero.me'
@@ -43,8 +47,11 @@ from ductus.services.base import Answer, Passage, Request, Service, ServiceFaile
 
 BASE = "https://api.gptzero.me"
 
-#: GPTZero's confidence categories, in ductus's bands. ``reject`` is absent on purpose.
-BANDS = {"high": "strong", "medium": "moderate", "low": "weak"}
+#: GPTZero's confidence categories, in ductus's bands for a *sentence*: capped at
+#: moderate, because the category is about the whole text. ``reject`` is absent on purpose.
+BANDS = {"high": "moderate", "medium": "moderate", "low": "weak"}
+#: The document classes it documents.
+CALLS = ("human", "ai", "mixed")
 #: Its document classes that involve a machine. A highlight under one of them is backed.
 MACHINE_CALLS = ("ai", "mixed")
 
@@ -84,21 +91,27 @@ def read(first: Any, call: Callable, wait: Callable) -> Answer:
         raise ServiceFailed("it answered with something ductus does not understand")
     [doc] = documents
     verdict, category = doc["predicted_class"], doc["confidence_category"]
-    sentences = [
-        s for s in doc.get("sentences") or () if not s.get("should_mask")
-    ]  # headers, tables, code: it did not read them, so neither does ductus
-    band = BANDS.get(category)
-    found = [] if band is None else [_passage(s, verdict, band) for s in sentences]
+    # Headers, tables, code: it did not read them, so neither does ductus.
+    sentences = [s for s in doc.get("sentences") or () if not s.get("should_mask")]
+    version = str(first.get("neatVersion") or first.get("version") or "")
+    if category == "reject" and verdict in CALLS:
+        return Answer((), version=version, raw=first)
+    if verdict not in CALLS or category not in BANDS:
+        return Answer((), version=version, unread=len(sentences), raw=first)
+    found = [_passage(s, verdict, BANDS[category]) for s in sentences]
     passages = tuple(p for p in found if p)
-    unread = 0 if band is None else sum(
-        1 for s in sentences
-        if not (isinstance(s.get("sentence"), str)
-                and isinstance(s.get("highlight_sentence_for_ai"), bool))
+    malformed = sum(
+        1
+        for s in sentences
+        if not (
+            isinstance(s.get("sentence"), str)
+            and isinstance(s.get("highlight_sentence_for_ai"), bool)
+        )
     )
     return Answer(
         passages,
-        version=str(first.get("neatVersion") or first.get("version") or ""),
-        unread=unread,
+        version=version,
+        unread=malformed,
         document=f"{verdict}, {category} confidence",
         raw=first,
     )

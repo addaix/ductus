@@ -67,7 +67,10 @@ DETECTOR_SETS: dict[str, list[str]] = {
 CLASSIFIER_SETS: dict[str, list[str]] = {
     "deterministic (baseline)": DETECTOR_SETS["deterministic (baseline)"],
     "classifier": ["classifier"],
-    "deterministic + classifier": [*DETECTOR_SETS["deterministic (baseline)"], "classifier"],
+    "deterministic + classifier": [
+        *DETECTOR_SETS["deterministic (baseline)"],
+        "classifier",
+    ],
 }
 
 

@@ -52,7 +52,8 @@ class ServiceFailed(Exception):
 
 @dataclass(frozen=True)
 class Request:
-    """One HTTP request. ``headers`` stays out of ``repr``: the key ends up there.
+    """One HTTP request. ``body`` and ``headers`` stay out of ``repr``: the text is in
+    one and the key in the other, and a ``repr`` ends up in tracebacks and logs.
 
     ``note_left`` is for the transport to say whether the body has gone out: ``no``,
     ``maybe`` (just before writing it) or ``yes`` (once written). One that never calls it
@@ -61,7 +62,7 @@ class Request:
 
     method: str
     url: str
-    body: Mapping[str, Any] | None = None
+    body: Mapping[str, Any] | None = field(default=None, repr=False)
     headers: Mapping[str, str] = field(default_factory=dict, repr=False)
     note_left: Callable[[str], None] = field(
         default=lambda left: None, repr=False, compare=False
@@ -138,7 +139,14 @@ class Service:
     ``auth(request, key)`` puts the key where the service wants it (default: the
     ``x-api-key`` header). ``options`` names the request fields a user may set in their
     own configuration (``options: {model: ...}``), each with what it does; nothing else
-    in the request can be changed, so no option can redirect the text or publish it.
+    in the request can be changed, so no option can redirect the text or publish it. A
+    service that declares an option naming the field that carries the text, or a field
+    that is not a plain string (a switch such as ``public_dashboard_link``), is refused
+    when it is built.
+
+    ``returns`` says in a line what the service answers. Whatever it calls the whole
+    text is a word from a fixed vocabulary, chosen by its adapter; any other word is
+    dropped, so a format change on the vendor's side cannot put a number in a report.
     """
 
     name: str
@@ -155,6 +163,18 @@ class Service:
     max_chars: int = 20_000
     timeout: float = 60.0
     returns: str = ""
+
+    def __post_init__(self) -> None:
+        sentinel = "\x00the text\x00"
+        body = dict(self.request(sentinel).body or {})
+        for name, _ in self.options:
+            if name in body and (
+                body[name] == sentinel or not isinstance(body[name], str)
+            ):
+                raise ValueError(
+                    f"{self.name}: option {name!r} would change the text or a switch "
+                    "in the request; only plain-word fields can be options"
+                )
 
     @property
     def host(self) -> str:

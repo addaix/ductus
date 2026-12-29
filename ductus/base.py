@@ -29,6 +29,7 @@ from typing import Any
 __all__ = [
     "DIRECTIONS",
     "LABELS",
+    "OPAQUE_WEIGHT_CEILING",
     "SCHEMA_VERSION",
     "Report",
     "Segment",
@@ -42,6 +43,12 @@ SCHEMA_VERSION = "1"
 #: What a signal can argue for. ``neutral`` records evidence that is real but
 #: does not discriminate -- it is kept because hiding it would be dishonest.
 DIRECTIONS = ("machine", "human", "neutral")
+
+#: The most a single piece of evidence nobody can inspect may weigh: a model's number
+#: (``curvature``, ``classifier``) or an outside service's label (``outside``). An
+#: opinion without reasons does not outvote evidence a reader can check. Every such
+#: table is held to it by ``tests/test_providers.py``.
+OPAQUE_WEIGHT_CEILING = 0.45
 
 #: The coarse vocabulary a segment is labelled with. Deliberately not a
 #: percentage: see ``docs/why-no-percentage.md``.
