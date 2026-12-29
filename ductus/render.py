@@ -133,13 +133,18 @@ def _beside_the_verdict(meta: dict[str, Any]) -> list[str]:
     return [
         f"**{o['title']} is not part of this verdict.** It labelled: "
         + (", ".join(f"{n} '{label}'" for label, n in o["said"].items()) or "nothing")
+        + (
+            f"; and called the whole text '{o['document_said']}'"
+            if o.get("document_said")
+            else ""
+        )
         + "."
         for o in meta.get("outside", ())
         if o["status"] == "answered"
     ]
 
 
-def _outside_facts(meta: dict[str, Any]) -> list[str]:
+def outside_facts(meta: dict[str, Any]) -> list[str]:
     """What left the machine, one paragraph per outside service, or an empty list.
 
     Shared by the markdown and HTML renderers, like :func:`_readers_facts`, and said
@@ -177,6 +182,10 @@ def _outside_facts(meta: dict[str, Any]) -> list[str]:
         elif o["status"] == "answered":
             said = ", ".join(f"{n} '{label}'" for label, n in o["said"].items())
             parts.append(f"Passages it labelled: {said or 'none'}.")
+            if o.get("document_said"):
+                parts.append(
+                    f"It called the whole text '{o['document_said']}', in its own words."
+                )
             if o["left_out"]:
                 parts.append(
                     f"Left out, because they could not be read or matched to this text "
@@ -242,7 +251,7 @@ def to_markdown(
     )
     out.append("")
 
-    sent = _outside_facts(report.meta)
+    sent = outside_facts(report.meta)
     if sent:
         out += ["## Outside services", ""]
         for line in sent:
@@ -452,7 +461,7 @@ def _bold(text: str) -> str:
 def _outside_section(report: Report) -> str:
     """What was sent to an outside service, for the HTML page. Empty if none was asked."""
     paras = "".join(
-        f'<p class="sub">{_bold(line)}</p>' for line in _outside_facts(report.meta)
+        f'<p class="sub">{_bold(line)}</p>' for line in outside_facts(report.meta)
     )
     return paras and (
         f'<section class="rank readers"><h2>Outside services</h2>{paras}</section>'

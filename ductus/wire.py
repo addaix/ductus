@@ -45,7 +45,7 @@ import urllib.request
 from collections.abc import Callable, Iterator
 from typing import Any
 
-from ductus.outside import Request, ServiceFailed
+from ductus.services.base import Request, ServiceFailed
 
 __all__ = ["Line", "exchange"]
 

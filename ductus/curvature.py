@@ -478,3 +478,8 @@ def _curvature_signals(
         ),
         span=Span.of(text, span.start, span.end, level=span.level),
     )
+
+
+# Declared at the definition, so a surface listing the providers reads it from here.
+fast_detect_gpt.extra = "local"  # type: ignore[attr-defined]
+binoculars.extra = "local"  # type: ignore[attr-defined]

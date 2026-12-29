@@ -22,7 +22,18 @@ export interface BaselineParams {
   out?: string | null;
 }
 
+export interface CompareParams {
+  source: string;
+  readers: string | string[];
+  format?: string;
+  segmenter?: string;
+}
+
 export interface DetectorsParams {
+
+}
+
+export interface ProvidersParams {
 
 }
 
@@ -113,6 +124,31 @@ export class DuctusClient {
   }
 
   /**
+   * Put one text to several readers and show what each said, side by side.
+   *
+   * ``readers`` is a comma-separated list of providers (see :func:`providers`): outside
+   * services such as ``pangram`` or ``gptzero``, and detectors such as ``classifier`` or
+   * ``binoculars``. ductus's own deterministic reading is always the first row, and the
+   * only one that is a verdict. An outside service is asked only if you have switched
+   * it on, exactly as in :func:`gauge`; one that is not is listed with what is missing,
+   * and nothing is sent to it. ``format`` is markdown or json.
+   *
+   * >>> print(compare("Sent it Friday. Two sites, not five.", "").splitlines()[0])
+   * # Side by side
+   */
+  async compare(source: string, readers: string | string[], format?: string, segmenter?: string): Promise<string> {
+    let url = `${this.baseUrl}/compare`;
+    const data = { source, readers, format, segmenter };
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+    return await response.json() as string;
+  }
+
+  /**
    * The available detectors and what each one looks at.
    *
    * >>> {d["name"] for d in detectors()} == set(DETECTORS)
@@ -123,6 +159,25 @@ export class DuctusClient {
     const response = await fetch(url, { method: 'POST' });
     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
     return await response.json() as Record<string, string>[];
+  }
+
+  /**
+   * Every reader ductus can put to a text, where it runs, and what it would take.
+   *
+   * The facade's registry, in one list: the detectors that run here (``kind``:
+   * ``here``, or ``local model`` for those that need the ``[local]`` extra), and the
+   * outside services, with their host, price, what they keep, what they return,
+   * whether you have switched them on, and whether a key is set (never the key).
+   *
+   * >>> by_kind = {p["name"]: p["kind"] for p in providers()}
+   * >>> by_kind["tells"], by_kind["classifier"], by_kind["pangram"]
+   * ('here', 'local model', 'outside service')
+   */
+  async providers(): Promise<Record<string, any>[]> {
+    let url = `${this.baseUrl}/providers`;
+    const response = await fetch(url, { method: 'POST' });
+    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+    return await response.json() as Record<string, any>[];
   }
 
   /**

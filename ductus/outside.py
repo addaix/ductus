@@ -31,13 +31,21 @@ reads only the service's own words for a passage -- its label, and which of its 
 bands the label is in -- and :data:`WEIGHTS` turns those into an ordinary
 :class:`~ductus.base.Signal`. The scores are never read, so they cannot leak.
 
-**Adding a second service** is one :class:`Service` record: a function from the text to
-a :class:`Request`, a function from the answer to an :class:`Answer`, and the facts a
-user needs before agreeing (host, price, what is kept). Permission, limits, anchoring,
-failure and disclosure are already here and are the same for all of them.
+**Adding a service** is one file in :mod:`ductus.services`: a :class:`Service` record
+with a function from the text to a :class:`Request`, a function from the answer to an
+:class:`Answer`, and the facts a user needs before agreeing (host, price, what is kept).
+Permission, limits, anchoring, failure and disclosure are already here and are the same
+for all of them. The design, the providers chosen and the ones left open is
+``misc/docs/provider-facade-decision.md``.
+
+**Escape hatches**, both narrow. A user may set the request fields a service declares in
+its ``options`` (``options: {model: pangram-4}`` in the same configuration), and nothing
+else. And :func:`consult` returns a service's :class:`Answer` with the answer as it came
+(``raw``, probabilities included) to a Python caller who asks for it; no report, renderer
+or surface reads it.
 
 >>> sorted(SERVICES)
-['pangram']
+['gptzero', 'pangram']
 >>> from ductus.detect import DEFAULT_DETECTORS, DETECTORS
 >>> set(SERVICES) & (set(DETECTORS) | set(DEFAULT_DETECTORS))
 set()
@@ -47,7 +55,6 @@ from __future__ import annotations
 
 import functools
 import hashlib
-import math
 import os
 import re
 import stat
@@ -55,7 +62,7 @@ import sys
 import threading
 import time
 import warnings
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
@@ -63,6 +70,17 @@ from itertools import pairwise
 from typing import Any
 
 from ductus.base import DIRECTIONS, Signal, Span
+from ductus.services import PROVIDED
+from ductus.services.base import (
+    Answer,
+    Passage,
+    Request,
+    Service,
+    ServiceFailed,
+    as_bearer,
+    in_header,
+)
+from ductus.services.base import words as _words
 
 __all__ = [
     "CONFIG_SHOWN",
@@ -76,24 +94,21 @@ __all__ = [
     "SentThenFailed",
     "Service",
     "ServiceFailed",
+    "as_bearer",
     "called_over",
     "calling_from",
+    "consult",
+    "in_header",
     "missing_for",
     "outside_detector",
     "preview",
+    "standing",
+    "switch",
 ]
 
 
 class OutsideRefused(ValueError):
     """An outside service was named, and something it needs from the user is missing."""
-
-
-class ServiceFailed(Exception):
-    """A service did not give a usable answer. The message is safe to show anyone.
-
-    Adapters raise it with their own words, never with the service's response or a
-    transport's error text, either of which could carry the text or the key.
-    """
 
 
 def who_has_it(facts: Iterable[dict[str, Any]]) -> str:
@@ -264,7 +279,12 @@ class _Settings:
     api_key: str | None = field(default=None, repr=False)
     max_chars: int | None = None
     timeout: float | None = None
+    options: tuple[tuple[str, str], ...] = ()
 
+
+#: An option's value: a short plain word, so that no option can carry an address, a
+#: second text, or anything else that would change where the text goes.
+_OPTION_VALUE = re.compile(r"[\w.:-]{1,64}")
 
 #: What each setting must look like. Strict on purpose: ``enabled: "false"`` is a
 #: non-empty string, and a loose reading of it would switch the service on. (``type(v)``
@@ -280,6 +300,14 @@ _CHECKS: dict[str, tuple[Callable[[Any], bool], str]] = {
     "timeout": (
         lambda v: type(v) in (int, float) and 0 < v <= 3600,
         "a number of seconds, above 0 and at most 3600",
+    ),
+    "options": (
+        lambda v: isinstance(v, dict)
+        and all(
+            isinstance(k, str) and isinstance(x, str) and _OPTION_VALUE.fullmatch(x)
+            for k, x in v.items()
+        ),
+        "a mapping of option names to short plain words (letters, digits, . : - _)",
     ),
 }
 
@@ -325,7 +353,19 @@ def _settings_for(name: str) -> _Settings:
             raise OutsideRefused(
                 f"{CONFIG_SHOWN}: outside.{name}.{key} must be {expected}"
             )
-    return _Settings(**{**block, "allow_from": tuple(block.get("allow_from", ()))})
+    declared = dict(SERVICES[name].options) if name in SERVICES else {}
+    if unknown := sorted(set(block.get("options", {})) - set(declared)):
+        raise OutsideRefused(
+            f"{CONFIG_SHOWN}: outside.{name}.options has {unknown}, which "
+            f"{name} does not take; it takes {sorted(declared) or 'none'}"
+        )
+    return _Settings(
+        **{
+            **block,
+            "allow_from": tuple(block.get("allow_from", ())),
+            "options": tuple(sorted(block.get("options", {}).items())),
+        }
+    )
 
 
 def _refuse_if_not_the_users_own(found: os.stat_result) -> None:
@@ -343,172 +383,96 @@ def _refuse_if_not_the_users_own(found: os.stat_result) -> None:
         )
 
 
-# --------------------------------------------------------------- what a service is
+def standing(service: str | Service) -> dict[str, Any]:
+    """Whether the user has switched ``service`` on, and whether a key is there.
 
-
-@dataclass(frozen=True)
-class Request:
-    """One HTTP request. ``headers`` stays out of ``repr``: the key ends up there.
-
-    ``note_left`` is for the transport to say whether the body has gone out: ``no``,
-    ``maybe`` (just before writing it) or ``yes`` (once written). One that never calls it
-    is taken to have sent the text if it returns, and maybe if it does not.
+    Says *that* a key is set, never which. A configuration that cannot be read is
+    reported, not raised, so that a listing of every provider still works.
     """
+    service = _service(service)
+    try:
+        settings = _settings_for(service.name)
+    except OutsideRefused as e:
+        return {"switched_on": False, "key": "unknown", "allow_from": [], "problem": str(e)}
+    return {
+        "switched_on": settings.enabled,
+        "key": "set" if _key(service, settings) else "missing",
+        "allow_from": list(settings.allow_from),
+    }
 
-    method: str
-    url: str
-    body: Mapping[str, Any] | None = None
-    headers: Mapping[str, str] = field(default_factory=dict, repr=False)
-    note_left: Callable[[str], None] = field(
-        default=lambda left: None, repr=False, compare=False
-    )
 
+def switch(service: str | Service, *, on: bool, surface: str) -> dict[str, Any]:
+    """Set ``enabled`` for ``service`` in the user's own file. The consent, written down.
 
-@dataclass(frozen=True)
-class Passage:
-    """What a service said about one stretch, in its words and then in ductus's.
+    This is what editing :data:`CONFIG_SHOWN` by hand does, and nothing more: it changes
+    ``enabled`` and leaves every other setting as it was. It works only from the user's
+    own command line or Python (``surface`` is ``cli`` or ``python``); over MCP or HTTP it
+    is refused, since a caller there is not necessarily the person the file speaks for.
+    A file with comments is refused rather than rewritten, because rewriting would lose
+    them; the message says what to add by hand. The file is written as the user's own,
+    readable only by them.
 
-    ``said`` is the service's label. ``direction`` is one of
-    :data:`ductus.base.DIRECTIONS`. ``band`` is ``strong``, ``moderate`` or ``weak``:
-    how firmly the service itself put it, never a number. ``quote``, ``start`` and
-    ``end`` may be handed over as the service gave them, wrong or missing: they are
-    checked against the text before anything rests on them.
+    The answer says whether anything changed and what, if anything, still stops a text
+    from being sent (a key, typically).
     """
+    import yaml
 
-    quote: str
-    start: int
-    end: int
-    said: str
-    direction: str
-    band: str
-
-
-@dataclass(frozen=True)
-class Answer:
-    """A service's reading of a whole text. ``unread`` counts labels not understood."""
-
-    passages: tuple[Passage, ...]
-    version: str = ""
-    unread: int = 0
-
-
-@dataclass(frozen=True)
-class Service:
-    """An outside service: how to ask it, and what a user should know before agreeing.
-
-    ``request(text)`` builds the one request that carries the text. ``read(first, call,
-    wait)`` turns its parsed JSON answer into an :class:`Answer`; ``call(request)`` makes
-    a follow-up request and ``wait(seconds)`` pauses, both within the time limit, for a
-    service that has to be polled.
-    """
-
-    name: str
-    title: str
-    request: Callable[[str], Request]
-    read: Callable[[Any, Callable[[Request], Any], Callable[[float], None]], Answer]
-    key_env: str
-    key_header: str
-    cost_usd: Callable[[str], float]
-    price: str
-    keeps: str
-    min_words: int = 1
-    max_chars: int = 20_000
-    timeout: float = 60.0
-
-    @property
-    def host(self) -> str:
-        from urllib.parse import urlsplit
-
-        return urlsplit(self.request("").url).hostname or ""
-
-
-def _words(text: str) -> int:
-    return len(text.split())
-
-
-# --------------------------------------------------------------------------- pangram
-
-_PANGRAM = "https://text.external-api.pangram.com"
-_PANGRAM_POLL_SECONDS = 1.0
-
-#: Pangram's three labels. ``AI-Assisted`` is neutral on purpose: an independent check
-#: on essays that predate ChatGPT found many more false accusations once its "mixed"
-#: verdicts were counted as accusations (``misc/docs/research/outside-detectors.md``).
-_PANGRAM_LABELS = {
-    "AI-Generated": "machine",
-    "AI-Assisted": "neutral",
-    "Human Written": "human",
-}
-_PANGRAM_BANDS = {"High": "strong", "Medium": "moderate", "Low": "weak"}
-
-
-def _pangram_request(text: str) -> Request:
-    return Request(
-        "POST",
-        f"{_PANGRAM}/task",
-        {"text": text, "model": "pangram-4", "public_dashboard_link": False},
-    )
-
-
-def _pangram_cost(text: str) -> float:
-    """$0.05 for each started block of 100 words, and at least one block.
-
-    >>> _pangram_cost("word " * 250), _pangram_cost("word")
-    (0.15, 0.05)
-    """
-    return round(0.05 * max(1, math.ceil(_words(text) / 100)), 2)
-
-
-def _pangram_read(first: Any, call: Callable, wait: Callable) -> Answer:
-    task = first["task_id"]
-    if not (isinstance(task, str) and re.fullmatch(r"[\w-]{1,100}", task)):
-        raise ServiceFailed("it answered with something ductus does not understand")
-    while True:
-        result = call(Request("GET", f"{_PANGRAM}/task/{task}"))
-        if result["stage"] == "STAGE_SUCCESS":
-            break
-        if result["stage"] == "STAGE_FAILED":
-            raise ServiceFailed("it reported that it could not analyse the text")
-        wait(_PANGRAM_POLL_SECONDS)
-
-    windows = result["windows"]
-    passages = tuple(
-        Passage(
-            quote=w.get("text"),
-            start=w.get("start_index"),
-            end=w.get("end_index"),
-            said=w["label"],
-            direction=_PANGRAM_LABELS[w["label"]],
-            band=_PANGRAM_BANDS[w["confidence"]],
+    service = _service(service)
+    if surface not in LOCAL_SURFACES:
+        raise OutsideRefused(
+            f"{service.title} can be switched on or off only from your own command line "
+            f"or Python, or by editing {CONFIG_SHOWN}"
         )
-        for w in windows
-        if w.get("label") in _PANGRAM_LABELS and w.get("confidence") in _PANGRAM_BANDS
+    path = config_path()
+    if path is None:
+        raise OutsideRefused("this user has no home folder, so there is nowhere to write")
+    by_hand = (
+        f"set `enabled: {str(on).lower()}` under `outside: {service.name}:` in "
+        f"{CONFIG_SHOWN} yourself"
     )
-    return Answer(
-        passages, version=str(result["version"]), unread=len(windows) - len(passages)
-    )
+    data: Any = {}
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as f:
+            _refuse_if_not_the_users_own(os.fstat(f.fileno()))
+            content = f.read()
+        if "#" in content:
+            raise OutsideRefused(
+                f"{CONFIG_SHOWN} has comments, which rewriting it would lose; {by_hand}"
+            )
+        _settings_for(service.name)  # refuses a file it could not read back
+        data = yaml.safe_load(content) or {}
+    if not isinstance(data, dict) or not isinstance(data.get("outside", {}), dict):
+        raise OutsideRefused(f"{CONFIG_SHOWN} has an unexpected shape; {by_hand}")
+    entry = data.setdefault("outside", {}).setdefault(service.name, {}) or {}
+    data["outside"][service.name] = entry
+    changed = entry.get("enabled", False) is not on
+    entry["enabled"] = on
+    if changed:
+        os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+        fresh = f"{path}.{os.getpid()}.tmp"
+        fd = os.open(fresh, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                yaml.safe_dump(data, f, sort_keys=False)
+            os.replace(fresh, path)
+        finally:
+            if os.path.exists(fresh):
+                os.unlink(fresh)
+    return {
+        "service": service.name,
+        "enabled": on,
+        "changed": changed,
+        "config": CONFIG_SHOWN,
+        "missing": missing_for(service, surface=surface) if on else [],
+    }
 
 
-#: Every outside service ductus can ask. Separate from ``DETECTORS`` so that code which
-#: runs "all the detectors" can never include one.
-SERVICES: dict[str, Service] = {
-    "pangram": Service(
-        name="pangram",
-        title="Pangram",
-        request=_pangram_request,
-        read=_pangram_read,
-        key_env="PANGRAM_API_KEY",
-        key_header="x-api-key",
-        cost_usd=_pangram_cost,
-        price="$0.05 per started 100 words (vendor's price page, 23 Dec 2026)",
-        keeps=(
-            "Pangram stores submitted text in the United States until you ask for its "
-            "deletion or 365 days after your license expires, whichever comes first, and "
-            "says it does not train on it (its own pages, 23 Dec 2026)"
-        ),
-        min_words=50,
-    )
-}
+# ------------------------------------------------------------------- the providers
+
+#: Every outside service ductus can ask, one file each in :mod:`ductus.services`.
+#: Separate from ``DETECTORS`` so that code which runs "all the detectors" can never
+#: include one.
+SERVICES: dict[str, Service] = {s.name: s for s in PROVIDED}
 
 
 # ------------------------------------------------------------------------ permission
@@ -589,6 +553,18 @@ def _unsendable(service: Service, text: str, max_chars: int) -> str:
     return ""
 
 
+def _request_for(service: Service, text: str, settings: _Settings) -> Request:
+    """The request that carries ``text``, with the user's options set in its body.
+
+    Only fields the service declares can be set (checked when the file is read), so an
+    option can choose a model and nothing else.
+    """
+    request = service.request(text)
+    if not settings.options:
+        return request
+    return replace(request, body={**(request.body or {}), **dict(settings.options)})
+
+
 def preview(service: str | Service, text: str, *, surface: str | None = None) -> dict:
     """Exactly what would be sent, to where, and the estimated cost. Sends nothing.
 
@@ -600,11 +576,13 @@ def preview(service: str | Service, text: str, *, surface: str | None = None) ->
     (False, 'https://text.external-api.pangram.com/task', 0.1)
     """
     service = _service(service)
-    max_chars, timeout = _limits(service, _settings_for(service.name))
+    settings = _settings_for(service.name)
+    max_chars, timeout = _limits(service, settings)
     missing = missing_for(service, surface=surface or current_surface())
     if why := _unsendable(service, text, max_chars):
         missing.append(why)
-    request = service.request(text)
+    placeholder = f"<your key, from the configuration or {service.key_env}>"
+    request = service.auth(_request_for(service, text, settings), placeholder)
     return {
         "service": service.name,
         "sent": False,
@@ -612,10 +590,7 @@ def preview(service: str | Service, text: str, *, surface: str | None = None) ->
         "missing": missing,
         "method": request.method,
         "url": request.url,
-        "headers": {
-            "content-type": "application/json",
-            service.key_header: f"<your key, from the configuration or {service.key_env}>",
-        },
+        "headers": {"content-type": "application/json", **request.headers},
         "body": dict(request.body or {}),
         "n_chars": len(text),
         "n_words": _words(text),
@@ -650,13 +625,14 @@ def _ask(
     text: str,
     *,
     key: str,
+    settings: _Settings,
     timeout: float,
     transport: Callable[[Request, float], Any],
     clock: Callable[[], float],
     sleep: Callable[[float], None],
     note_left: Callable[[str], None],
-) -> tuple[dict[str, Any], list[tuple[int, int, Passage]]]:
-    """One question: what to disclose of the answer, and its passages placed in ``text``.
+) -> tuple[dict[str, Any], list[tuple[int, int, Passage]], Answer]:
+    """One question: what to disclose, the passages placed in ``text``, and the answer.
 
     ``note_left`` is told whether the text has left, as :class:`Request` describes. Only
     the first request carries it.
@@ -670,14 +646,13 @@ def _ask(
         left = deadline - clock()
         if left <= 0:
             raise ServiceFailed(_too_slow(timeout))
-        headers = {**request.headers, service.key_header: key}
-        return transport(replace(request, headers=headers), left)
+        return transport(service.auth(request, key), left)
 
     def wait(seconds: float) -> None:
         sleep(max(0.0, min(seconds, deadline - clock())))
 
     try:
-        asking = replace(service.request(text), note_left=note_left)
+        asking = replace(_request_for(service, text, settings), note_left=note_left)
         note_left("maybe")  # unless the transport knows better
         first = call(asking)
         note_left("yes")
@@ -687,12 +662,14 @@ def _ask(
         said: dict[str, int] = {}
         for _, _, p in placed:
             said[p.said] = said.get(p.said, 0) + 1
-        return {
+        learned = {
             "status": "answered",
             "version": re.sub(r"[^\w.-]", "", str(answer.version))[:20],
+            "document_said": re.sub(r"[^\w ,.-]", "", str(answer.document))[:60],
             "said": said,
             "left_out": len(found) - len(placed) + answer.unread,
-        }, placed
+        }
+        return learned, placed, answer
     except ServiceFailed:
         raise
     except Exception as e:  # noqa: BLE001 -- the boundary with somebody else's machine
@@ -847,7 +824,9 @@ def outside_detector(
     service = _service(service)
     made_for = current_surface()
     lock = threading.Lock()
-    asked: dict[bytes, tuple[dict[str, Any], list[tuple[int, int, Passage]]]] = {}
+    asked: dict[
+        bytes, tuple[dict[str, Any], list[tuple[int, int, Passage]], Answer | None]
+    ] = {}
 
     def refuse_unless_allowed() -> _Settings:
         for surface in dict.fromkeys((made_for, current_surface())):
@@ -875,6 +854,7 @@ def outside_detector(
             "estimated_cost_usd": 0.0,
             "keeps": service.keeps,
             "version": "",
+            "document_said": "",
             "said": {},
             "left_out": 0,
             "in_document_verdict": False,
@@ -890,15 +870,16 @@ def outside_detector(
 
         # Kept before anything is sent and changed as it goes, so that an interruption
         # finds the truth here, and asking again does not send the text again.
-        asked[key_of] = (facts, [])
+        asked[key_of] = (facts, [], None)
         if why:
             return
         with saying_it_was_sent([facts]):
             try:
-                learned, placed = _ask(
+                learned, placed, answer = _ask(
                     service,
                     text,
                     key=_key(service, settings) or "",
+                    settings=settings,
                     timeout=timeout,
                     transport=transport or http_transport,
                     clock=clock,
@@ -909,9 +890,11 @@ def outside_detector(
                 facts["why"] = str(e)
             else:
                 facts.update(learned, why="")
-                asked[key_of] = (facts, placed)
+                asked[key_of] = (facts, placed, answer)
 
-    def ask_once(text: str) -> tuple[dict[str, Any], list[tuple[int, int, Passage]]]:
+    def ask_once(
+        text: str,
+    ) -> tuple[dict[str, Any], list[tuple[int, int, Passage]], Answer | None]:
         key_of = hashlib.sha256(text.encode("utf-8", "surrogatepass")).digest()
         with lock:
             if key_of not in asked:
@@ -921,7 +904,7 @@ def outside_detector(
     refuse_unless_allowed()
 
     def detector(text: str, span: Span) -> Iterator[Signal]:
-        facts, placed = ask_once(text)
+        facts, placed, _ = ask_once(text)
         found = _signal(
             text, span, service=service, version=facts["version"], placed=placed
         )
@@ -932,4 +915,26 @@ def outside_detector(
     detector.__doc__ = f"Labels from {service.title}, an outside service."
     detector.service = service.name  # type: ignore[attr-defined]
     detector.disclosure = lambda text: ask_once(text)[0]  # type: ignore[attr-defined]
+    detector.answer = lambda text: ask_once(text)[2]  # type: ignore[attr-defined]
     return detector
+
+
+def consult(
+    service: str | Service,
+    text: str,
+    *,
+    transport: Callable[[Request, float], Any] | None = None,
+) -> tuple[Answer | None, dict[str, Any]]:
+    """Ask ``service`` about ``text`` and return its :class:`Answer` and the disclosure.
+
+    The escape hatch, for Python callers only: ``answer.raw`` is the service's answer as
+    it came, probabilities included, for whoever needs what ductus does not read. It goes
+    to the caller and nowhere else: no report, renderer or surface reads it, so it never
+    becomes one of ductus's findings. ``answer`` is ``None`` when nothing usable came
+    back, and the disclosure says why, and whether the text left.
+
+    The permission is the same as for :func:`ductus.gauge`: the service must be switched
+    on in the user's own file, and this call names it.
+    """
+    detector = outside_detector(service, transport=transport)
+    return detector.answer(text), detector.disclosure(text)

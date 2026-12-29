@@ -37,25 +37,33 @@ from ductus.consensus import pooled as _pooled
 from ductus.core import gauge as _gauge
 from ductus.detect import DETECTORS
 from ductus.outside import (
+    SERVICES,
     UNDECLARED,
     calling_from,
     current_surface,
+    missing_for,
     saying_it_was_sent,
+    standing,
+    switch,
     who_has_it,
 )
 from ductus.outside import preview as _preview
-from ductus.render import to_html, to_json, to_markdown
+from ductus.render import outside_facts, to_html, to_json, to_markdown
 from ductus.segment import SEGMENTERS
 
 __all__ = [
     "_dispatch_funcs",
     "baseline",
+    "compare",
     "detectors",
     "gauge",
     "host_mutating",
     "host_paths",
     "install_skills",
+    "providers",
     "segmenters",
+    "switch_off",
+    "switch_on",
     "tells",
     "would_send",
 ]
@@ -606,6 +614,231 @@ def would_send(source: str, service: str) -> dict[str, Any]:
     return _preview(service, _read_source(source), surface=current_surface(UNDECLARED))
 
 
+def providers() -> list[dict[str, Any]]:
+    """Every reader ductus can put to a text, where it runs, and what it would take.
+
+    The facade's registry, in one list: the detectors that run here (``kind``:
+    ``here``, or ``local model`` for those that need the ``[local]`` extra), and the
+    outside services, with their host, price, what they keep, what they return,
+    whether you have switched them on, and whether a key is set (never the key).
+
+    >>> by_kind = {p["name"]: p["kind"] for p in providers()}
+    >>> by_kind["tells"], by_kind["classifier"], by_kind["pangram"]
+    ('here', 'local model', 'outside service')
+    """
+    from ductus.detect import DEFAULT_DETECTORS
+
+    here = [
+        {
+            "name": name,
+            "kind": "local model" if getattr(fn, "extra", None) else "here",
+            "default": name in DEFAULT_DETECTORS,
+            "needs": f"ductus[{fn.extra}]" if getattr(fn, "extra", None) else "",
+            "summary": (fn.__doc__ or "").strip().splitlines()[0],
+        }
+        for name, fn in DETECTORS.items()
+    ]
+    elsewhere = [
+        {
+            "name": s.name,
+            "kind": "outside service",
+            "default": False,
+            "needs": f"switched on in your configuration, and {s.key_env}",
+            "summary": s.returns,
+            "host": s.host,
+            "price": s.price,
+            "keeps": s.keeps,
+            "options": dict(s.options),
+            **standing(s),
+        }
+        for s in SERVICES.values()
+    ]
+    return here + elsewhere
+
+
+def _leanings(report: Report, names: set[str]) -> tuple[int, int]:
+    """How many segments the readers ``names`` lean machine, and how many human.
+
+    A signal that weighs nothing here (a service's, in a segment that is the whole text)
+    still shows which way it points: this counts what each reader said, not the verdict.
+    """
+    sign = {"machine": 1, "human": -1}
+    machine = human = 0
+    for segment in report.segments:
+        net = sum(
+            sign.get(s.direction, 0) * (s.weight or 1e-6)
+            for s in segment.signals
+            if s.detector in names
+        )
+        machine, human = machine + (net > 0), human + (net < 0)
+    return machine, human
+
+
+def _compare_markdown(result: dict[str, Any]) -> str:
+    head = [
+        "Reader",
+        "Where it ran",
+        "About the whole text",
+        "Segments leaning machine",
+        "Segments leaning human",
+    ]
+    rows = [
+        [
+            r["reader"],
+            r["where"],
+            r["whole_text"] or "—",
+            "—" if r["machine"] is None else str(r["machine"]),
+            "—" if r["human"] is None else str(r["human"]),
+        ]
+        for r in result["readers"]
+    ]
+    lines = [
+        "# Side by side",
+        "",
+        (
+            f"{result['segments']} segments ({result['segmenter']}). Each row is one "
+            "reader's own call, shown and not combined. Only the first row is a verdict "
+            "ductus stands behind; no reader's number is shown, because none is a "
+            "calibrated probability."
+        ),
+        "",
+        "| " + " | ".join(head) + " |",
+        "|" + "---|" * len(head),
+        *("| " + " | ".join(row) + " |" for row in rows),
+    ]
+    notes = [f"- **{r['reader']}**: {r['note']}" for r in result["readers"] if r["note"]]
+    if notes:
+        lines += ["", *notes]
+    if facts := outside_facts({"outside": result["outside"]}):
+        lines += ["", *facts]
+    return "\n".join(lines) + "\n"
+
+
+@host_paths(source="read")
+def compare(
+    source: str,
+    readers: str | Sequence[str],
+    *,
+    format: str = "markdown",
+    segmenter: str = "paragraph",
+) -> str:
+    """Put one text to several readers and show what each said, side by side.
+
+    ``readers`` is a comma-separated list of providers (see :func:`providers`): outside
+    services such as ``pangram`` or ``gptzero``, and detectors such as ``classifier`` or
+    ``binoculars``. ductus's own deterministic reading is always the first row, and the
+    only one that is a verdict. An outside service is asked only if you have switched
+    it on, exactly as in :func:`gauge`; one that is not is listed with what is missing,
+    and nothing is sent to it. ``format`` is markdown or json.
+
+    >>> print(compare("Sent it Friday. Two sites, not five.", "").splitlines()[0])
+    # Side by side
+    """
+    if format not in ("markdown", "json"):
+        raise ValueError(f"format must be markdown or json, got {format!r}")
+    if isinstance(readers, str):
+        readers = [r.strip() for r in readers.split(",") if r.strip()]
+    unknown = [r for r in readers if r not in DETECTORS and r not in SERVICES]
+    if unknown:
+        raise KeyError(
+            f"unknown reader(s) {unknown}; known: {sorted(DETECTORS)} and the outside "
+            f"services {sorted(SERVICES)}"
+        )
+    text = _read_source(source)
+    surface = current_surface(UNDECLARED)
+    refused = {
+        name: missing
+        for name in readers
+        if name in SERVICES and (missing := missing_for(name, surface=surface))
+    }
+    asked = [r for r in dict.fromkeys(readers) if r not in refused]
+    with calling_from(surface):
+        own = _gauge(text, segmenter=segmenter)
+        report = _gauge(text, segmenter=segmenter, detectors=["default", *asked])
+    facts = {o["service"]: o for o in report.meta.get("outside", ())}
+
+    def row(name: str) -> dict[str, Any]:
+        if name in refused:
+            return {
+                "reader": name,
+                "where": "not asked",
+                "whole_text": "",
+                "machine": None,
+                "human": None,
+                "note": "nothing was sent: " + "; and ".join(refused[name]),
+            }
+        machine, human = _leanings(report, {name})
+        if name not in SERVICES:
+            fn = DETECTORS[name]
+            where = "this machine (model)" if getattr(fn, "extra", None) else "this machine"
+            return {
+                "reader": name,
+                "where": where,
+                "whole_text": "",
+                "machine": machine,
+                "human": human,
+                "note": "",
+            }
+        o = facts[name]
+        where = {
+            "yes": f"sent to {o['title']}, about ${o['estimated_cost_usd']:.2f}",
+            "maybe": f"may have reached {o['title']}",
+            "no": "not sent",
+        }[o["text_left"]]
+        answered = o["status"] == "answered"
+        return {
+            "reader": f"{name} {o['version']}".strip(),
+            "where": where,
+            "whole_text": f"'{o['document_said']}' (its words)" if o["document_said"] else "",
+            "machine": machine if answered else None,
+            "human": human if answered else None,
+            "note": "" if answered else o["why"],
+        }
+
+    from ductus.detect import DEFAULT_DETECTORS
+
+    ours = set(DEFAULT_DETECTORS)
+    machine, human = _leanings(own, ours)
+    result = {
+        "segments": len(report.segments),
+        "segmenter": segmenter,
+        "readers": [
+            {
+                "reader": "ductus (" + ", ".join(DEFAULT_DETECTORS) + ")",
+                "where": "this machine",
+                "whole_text": own.document.label,
+                "machine": machine,
+                "human": human,
+                "note": "",
+            },
+            *(row(name) for name in dict.fromkeys(readers)),
+        ],
+        "outside": list(report.meta.get("outside", ())),
+    }
+    with saying_it_was_sent(result["outside"]):
+        if format == "json":
+            return json.dumps(result, indent=2)
+        return _compare_markdown(result)
+
+
+@host_mutating
+def switch_on(service: str) -> dict[str, Any]:
+    """Switch an outside service on, in your own configuration file. This is consent.
+
+    The same as setting ``enabled: true`` under ``outside: <service>:`` in
+    ``~/.config/ductus/config.yaml`` by hand, which is what it writes. Only from your
+    own command line or Python; never over MCP or HTTP. The answer says what, if
+    anything, still stops a text from being sent (a missing key, typically).
+    """
+    return switch(service, on=True, surface=current_surface(UNDECLARED))
+
+
+@host_mutating
+def switch_off(service: str) -> dict[str, Any]:
+    """Switch an outside service off again. Takes effect before the next text is sent."""
+    return switch(service, on=False, surface=current_surface(UNDECLARED))
+
+
 @host_mutating
 @host_paths(target="write")
 def install_skills(*, target: str | None = None, write: bool = False) -> dict[str, Any]:
@@ -644,9 +877,13 @@ def install_skills(*, target: str | None = None, write: bool = False) -> dict[st
 _dispatch_funcs = [
     gauge,
     baseline,
+    compare,
     detectors,
+    providers,
     segmenters,
     tells,
     would_send,
+    switch_on,
+    switch_off,
     install_skills,
 ]

@@ -84,6 +84,8 @@ Do not assume a bigger proxy model is an upgrade. A stronger Binoculars pair was
 
 Note what they do *not* do: they compare passages **within** a document and so cannot say whether a whole text is machine-written. Answering that honestly needs a calibration this package does not have yet.
 
+A third local reader, `classifier`, asks a small open model fine-tuned to tell human from machine text (`MayZhou/e5-small-lora-ai-generated-detector`, MIT, 33M parameters; `model=` takes any Hugging Face sequence classifier). Measured here, it **can only speak for the writer**: every cut on its machine side caught human writers before it found machine text, so it has no machine side at all, while its lowest scores were clean (55 of 588 human paragraphs at or below 0.30, and no machine one). It is free, sends nothing, and is off by default. The numbers are in [`provider-facade-decision.md`](misc/docs/provider-facade-decision.md).
+
 ## What leaves your machine
 
 **Nothing, unless you arrange it.** The detectors above run where you run them. (The `[local]` ones download a model the first time; they send nothing.) There are two ways text can leave, and both are your decision:
@@ -91,7 +93,7 @@ Note what they do *not* do: they compare passages **within** a document and so c
 1. **An outside detection service**, which is off until you switch it on, as below.
 2. **An agent using the shipped skills.** The agent reads the text, so whoever runs its model receives it, as with anything else you show an agent.
 
-One outside service has an adapter: [Pangram](https://www.pangram.com), chosen because it makes the fewest false accusations, or ties for the fewest, in all four independent tests found ([the comparison](misc/docs/research/outside-detectors.md)). Using it sends the **whole text** to that company, which stores it in the United States until you ask for its deletion or 365 days after your license expires, whichever comes first, and says it does not train on it. It costs $0.05 for each started 100 words (prices and policy as of 23 December 2026).
+Two outside services have an adapter. [Pangram](https://www.pangram.com) comes first, because it makes the fewest false accusations, or ties for the fewest, in every independent test found ([the comparison](misc/docs/research/outside-detectors.md)). Using it sends the **whole text** to that company, which stores it in the United States until you ask for its deletion or 365 days after your license expires, whichever comes first, and says it does not train on it. It costs $0.05 for each started 100 words (prices and policy as of 23 December 2026). [GPTZero](https://gptzero.me) is the second: the most widely used, as careful as Pangram in two of the independent tests, and sold by monthly plan. Its developer page says API text is not stored or trained on, while the policy of its new owner says content trains models unless switched off in the account, so check that setting. Why these two, and what the others would need, is [`provider-facade-decision.md`](misc/docs/provider-facade-decision.md).
 
 See what would be sent, where and at what cost. This sends nothing and needs no account:
 
@@ -99,7 +101,13 @@ See what would be sent, where and at what cost. This sends nothing and needs no 
 ductus would-send draft.md pangram
 ```
 
-To use it, **two things must both be true**. First, switch it on in `~/.config/ductus/config.yaml`:
+To use one, **two things must both be true**. First, switch it on, which writes `enabled: true` into your own `~/.config/ductus/config.yaml` (from your command line only, never over MCP or HTTP; `switch-off` undoes it):
+
+```bash
+ductus switch-on pangram
+```
+
+or edit the file yourself:
 
 ```yaml
 outside:
@@ -109,6 +117,7 @@ outside:
     # max_chars: 20000          # a longer text is not sent
     # timeout: 60               # seconds, for the whole exchange
     # api_key: "..."            # or leave it in PANGRAM_API_KEY
+    # options: {model: pangram-4}   # only the request fields the service declares
 ```
 
 The file has to be yours, and writable only by you (`chmod 600 ~/.config/ductus/config.yaml`), or it is refused. The key can be in that file or in `PANGRAM_API_KEY`; if both are set, **the file's is used**, because a variable may come from a project you are only visiting.
@@ -118,6 +127,16 @@ Then name the service in the call:
 ```bash
 ductus gauge draft.md --detectors default,pangram
 ```
+
+GPTZero is the same, with `gptzero` and `GPTZERO_API_KEY`. `ductus providers` lists every reader, local or outside, with its price and terms, whether you have switched it on, and whether a key is set (never the key).
+
+### Several readers, side by side
+
+```bash
+ductus compare draft.md pangram,gptzero,classifier,binoculars
+```
+
+One row per reader: what it said about the whole text, in its own words, and how many passages it leaned each way. ductus's own reading is the first row and the only verdict; the others are shown, not combined, because a verdict built from them would be decided by readers nobody here has measured. A service you have not switched on is listed with what is missing, and nothing is sent to it. For a program, `--format json`; for the raw answer a service gave, probabilities included, `ductus.outside.consult(service, text)` returns it to your Python and nowhere else.
 
 | The call comes from | not named in the call (default, `default`, `all`, `*`) | named, not switched on | named, `enabled: true` | named, `enabled: true` and `allow_from` lists this surface |
 |---|---|---|---|---|
@@ -138,7 +157,7 @@ The report says that the text left, where it went, the estimated cost, and what 
 ```mermaid
 flowchart TD
   TXT["<b>text</b>"] --> SEG["<b>segmenter=</b><br/>paragraph · sentence · document"]
-  SEG -->|"Spans — offsets + quote/prefix/suffix"| DET["<b>detectors=</b><br/>tells · forensic · rhetoric · rhythm<br/><i>opt-in: fast-detect-gpt · binoculars</i><br/><i>off until you switch it on: pangram</i>"]
+  SEG -->|"Spans — offsets + quote/prefix/suffix"| DET["<b>detectors=</b><br/>tells · forensic · rhetoric · rhythm<br/><i>opt-in: fast-detect-gpt · binoculars · classifier</i><br/><i>off until you switch them on: pangram · gptzero</i>"]
   DET -->|"Signals — direction · weight · reason · span"| AGG["<b>aggregate=</b><br/>lean · strength · label"]
   JUD["an agent's reading<br/><code>--judgments</code>"] -.->|"more Signals"| AGG
   AGG --> REP["<b>Report</b>"]

@@ -47,6 +47,7 @@ import statistics
 from collections.abc import Callable, Iterator, Sequence
 
 from ductus.base import Signal, Span
+from ductus.classifier import classifier
 from ductus.curvature import binoculars, fast_detect_gpt
 from ductus.outside import SERVICES, outside_detector
 from ductus.tells import iter_tell_matches, metrics
@@ -435,6 +436,7 @@ DETECTORS: dict[str, Callable[[str, Span], Iterator[Signal]]] = {
     "rhythm": rhythm,
     "fast-detect-gpt": fast_detect_gpt,
     "binoculars": binoculars,
+    "classifier": classifier,
 }
 
 #: What ``detectors=None`` means. Deliberately *not* ``list(DETECTORS)``: a detector
