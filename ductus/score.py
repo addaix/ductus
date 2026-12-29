@@ -31,10 +31,10 @@ argument; see ``misc/docs/roadmap.md``.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from typing import Any
 
-from ductus.base import Signal
+from ductus.base import Report, Signal
 
 __all__ = [
     "EVIDENCE_FULL",
@@ -44,6 +44,7 @@ __all__ = [
     "STRENGTH_FLOOR",
     "aggregate",
     "density_aggregate",
+    "leanings",
     "roll_up",
 ]
 
@@ -271,3 +272,26 @@ def roll_up(
         strength,
         _label(lean, strength, machine_w, human_w, floor=DOCUMENT_STRENGTH_FLOOR),
     )
+
+
+def leanings(report: Report, names: Collection[str]) -> tuple[int, int]:
+    """How many segments the detectors ``names`` lean machine, and how many human.
+
+    What each reader *said*, for a side-by-side view, not a verdict: a signal that weighs
+    nothing here (a service's, in a segment that is the whole text) still shows which
+    way it points.
+
+    >>> from ductus.core import gauge
+    >>> leanings(gauge("It is important to note that this is a robust tapestry."), {"tells"})
+    (1, 0)
+    """
+    sign = {"machine": 1, "human": -1}
+    machine = human = 0
+    for segment in report.segments:
+        net = sum(
+            sign.get(s.direction, 0) * (s.weight or 1e-6)
+            for s in segment.signals
+            if s.detector in names
+        )
+        machine, human = machine + (net > 0), human + (net < 0)
+    return machine, human

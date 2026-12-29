@@ -5,6 +5,7 @@ first use::
 
     python misc/measure_detectors.py              # both fixtures
     python misc/measure_detectors.py roft         # just one
+    python misc/measure_detectors.py --classifier # the open classifier against the baseline
 
 The criterion is fixed before the numbers are looked at, and is stated in
 ``misc/docs/phase-1-results.md``:
@@ -58,6 +59,17 @@ DETECTOR_SETS: dict[str, list[str]] = {
         "rhythm",
         "fast-detect-gpt",
         "binoculars",
+    ],
+}
+
+
+#: The open classifier (``ductus.classifier``), alone and on top of the baseline.
+CLASSIFIER_SETS: dict[str, list[str]] = {
+    "deterministic (baseline)": DETECTOR_SETS["deterministic (baseline)"],
+    "classifier": ["classifier"],
+    "deterministic + classifier": [
+        *DETECTOR_SETS["deterministic (baseline)"],
+        "classifier",
     ],
 }
 
@@ -186,7 +198,8 @@ def main() -> None:
             )
             print("|---|---|---|---|---|---|---|---|")
             baseline = None
-            for name, detectors in DETECTOR_SETS.items():
+            sets = CLASSIFIER_SETS if "--classifier" in sys.argv else DETECTOR_SETS
+            for name, detectors in sets.items():
                 score = measure(name, detectors, documents, segmenter=segmenter)
                 baseline = baseline or score
                 print(score.row(), flush=True)

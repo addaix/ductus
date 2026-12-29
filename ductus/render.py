@@ -36,7 +36,7 @@ from typing import Any
 from ductus import limits
 from ductus.base import Report, Segment, Signal, Span
 
-__all__ = ["to_html", "to_json", "to_markdown"]
+__all__ = ["compare_to_markdown", "outside_facts", "to_html", "to_json", "to_markdown"]
 
 #: Shown on every rendered report. The second sentence used to say that detectors
 #: "over-flag non-native English" -- true of the field, and the opposite of what this
@@ -133,13 +133,18 @@ def _beside_the_verdict(meta: dict[str, Any]) -> list[str]:
     return [
         f"**{o['title']} is not part of this verdict.** It labelled: "
         + (", ".join(f"{n} '{label}'" for label, n in o["said"].items()) or "nothing")
+        + (
+            f"; and called the whole text '{o['document_said']}'"
+            if o.get("document_said")
+            else ""
+        )
         + "."
         for o in meta.get("outside", ())
         if o["status"] == "answered"
     ]
 
 
-def _outside_facts(meta: dict[str, Any]) -> list[str]:
+def outside_facts(meta: dict[str, Any]) -> list[str]:
     """What left the machine, one paragraph per outside service, or an empty list.
 
     Shared by the markdown and HTML renderers, like :func:`_readers_facts`, and said
@@ -177,6 +182,10 @@ def _outside_facts(meta: dict[str, Any]) -> list[str]:
         elif o["status"] == "answered":
             said = ", ".join(f"{n} '{label}'" for label, n in o["said"].items())
             parts.append(f"Passages it labelled: {said or 'none'}.")
+            if o.get("document_said"):
+                parts.append(
+                    f"It called the whole text '{o['document_said']}', in its own words."
+                )
             if o["left_out"]:
                 parts.append(
                     f"Left out, because they could not be read or matched to this text "
@@ -242,7 +251,7 @@ def to_markdown(
     )
     out.append("")
 
-    sent = _outside_facts(report.meta)
+    sent = outside_facts(report.meta)
     if sent:
         out += ["## Outside services", ""]
         for line in sent:
@@ -452,7 +461,7 @@ def _bold(text: str) -> str:
 def _outside_section(report: Report) -> str:
     """What was sent to an outside service, for the HTML page. Empty if none was asked."""
     paras = "".join(
-        f'<p class="sub">{_bold(line)}</p>' for line in _outside_facts(report.meta)
+        f'<p class="sub">{_bold(line)}</p>' for line in outside_facts(report.meta)
     )
     return paras and (
         f'<section class="rank readers"><h2>Outside services</h2>{paras}</section>'
@@ -589,3 +598,63 @@ def to_html(
         f'<script type="application/json" id="ductus-data">{json.dumps(tips)}</script>'
         f"<script>{_JS}</script></body></html>"
     )
+
+
+_COMPARE_HEAD = [
+    "Reader",
+    "Where it ran",
+    "Verdict (ductus only)",
+    "Its own word for the whole text",
+    "Segments leaning machine",
+    "Segments leaning human",
+]
+
+
+def compare_to_markdown(result: dict[str, Any]) -> str:
+    """The side-by-side view of :func:`ductus.tools.compare`, as markdown.
+
+    ductus's verdict and each service's word for the whole text sit in separate columns
+    on purpose: the first is a reading this package stands behind, the second an
+    opinion it only reports.
+
+    >>> result = {"segments": 1, "segmenter": "paragraph", "outside": [], "readers": [
+    ...     {"reader": "ductus", "where": "here", "verdict": "uncertain", "whole_text": "",
+    ...      "machine": 0, "human": 0, "note": ""}]}
+    >>> compare_to_markdown(result).splitlines()[0]
+    '# Side by side'
+    """
+
+    def cell(value: Any) -> str:
+        return "—" if value in (None, "") else str(value)
+
+    rows = [
+        [
+            r["reader"],
+            r["where"],
+            cell(r["verdict"]),
+            cell(r["whole_text"] and f"'{r['whole_text']}'"),
+            cell(r["machine"]),
+            cell(r["human"]),
+        ]
+        for r in result["readers"]
+    ]
+    lines = [
+        "# Side by side",
+        "",
+        (
+            f"{result['segments']} segments ({result['segmenter']}). Each row is one "
+            "reader's own call, shown and not combined. Only the first row is a verdict "
+            "ductus stands behind; no reader's number is shown, because none is a "
+            "calibrated probability."
+        ),
+        "",
+        "| " + " | ".join(_COMPARE_HEAD) + " |",
+        "|" + "---|" * len(_COMPARE_HEAD),
+        *("| " + " | ".join(row) + " |" for row in rows),
+    ]
+    notes = [f"- **{r['reader']}**: {r['note']}" for r in result["readers"] if r["note"]]
+    if notes:
+        lines += ["", *notes]
+    if facts := outside_facts({"outside": result["outside"]}):
+        lines += ["", *facts]
+    return "\n".join(lines) + "\n"

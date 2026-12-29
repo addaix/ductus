@@ -12,7 +12,7 @@
 
 **The third candidate is Sapling**, which has the best retention switch and the lowest price. It is ruled out for now by false accusations: about 18% of human documents in the one large independent test found.
 
-`ductus` ships an adapter for Pangram only. It is off by default; the README says how it is switched on and what then leaves the machine.
+`ductus` ships adapters for Pangram and, since 29 December 2026, GPTZero (`../provider-facade-decision.md`). Both are off by default; the README says how one is switched on and what then leaves the machine.
 
 ## The services side by side
 

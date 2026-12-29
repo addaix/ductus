@@ -13,6 +13,7 @@ Run it::
     python misc/measure_false_positives.py --local         # the [local] detectors
     python misc/measure_false_positives.py --sweep         # how REFERENCE_CHARS was chosen
     python misc/measure_false_positives.py --pair-check    # binoculars, two proxy pairs
+    python misc/measure_false_positives.py --classifier    # the open classifier, alone
 
 **The corpus is not vendored, and cannot be.** Cambridge English Write & Improve and
 LOCNESS are released for non-commercial research use with no redistribution, so this
@@ -266,6 +267,11 @@ def main() -> None:
             ],
         }
         segmenters = ("sentence",)
+    elif "--classifier" in sys.argv:
+        # Alone, like the other model-based detectors. It needs a few dozen words, so
+        # paragraphs are where it has anything to say; sentences are shown for symmetry.
+        sets = {"classifier alone": ["classifier"]}
+        segmenters = ("paragraph", "sentence")
     elif use_local:
         sets: dict[str, list[str] | None] = {
             "fast-detect-gpt alone": ["fast-detect-gpt"],
