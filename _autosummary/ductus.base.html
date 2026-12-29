@@ -35,7 +35,7 @@
 <link href="../_static/epythet.css?v=f7dd8900" rel="stylesheet" type="text/css"/>
 <link href="../search.html" rel="search" title="Search"/>
 <link href="../genindex.html" rel="index" title="Index"/>
-<link href="ductus.consensus.html" rel="next" title="ductus.consensus"/>
+<link href="ductus.classifier.html" rel="next" title="ductus.classifier"/>
 <link href="ductus.html" rel="prev" title="ductus"/>
 </head>
 <body :class="{ 'overflow-hidden': showSidebar }" class="min-h-screen font-sans antialiased bg-background text-foreground" x-data="{ showSidebar: false, showScrollTop: false }">
@@ -85,6 +85,7 @@
 <li class="toctree-l1 current" x-data="{ expanded: $el.classList.contains('current') ? true : false }"><a :class="{ 'expanded' : expanded }" @click="expanded = !expanded" class="reference internal expandable" href="../api.html">API reference<button @click.prevent.stop="expanded = !expanded" type="button" x-cloak=""><span class="sr-only"></span><svg fill="currentColor" height="18px" stroke="none" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></button></a><ul class="current" x-show="expanded">
 <li class="toctree-l2 current" x-data="{ expanded: $el.classList.contains('current') ? true : false }"><a :class="{ 'expanded' : expanded }" @click="expanded = !expanded" class="reference internal expandable" href="ductus.html">ductus<button @click.prevent.stop="expanded = !expanded" type="button" x-cloak=""><span class="sr-only"></span><svg fill="currentColor" height="18px" stroke="none" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></button></a><ul class="current" x-show="expanded">
 <li class="toctree-l3 current"><a class="current reference internal" href="#">ductus.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.classifier.html">ductus.classifier</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.consensus.html">ductus.consensus</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.core.html">ductus.core</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.curvature.html">ductus.curvature</a></li>
@@ -97,6 +98,7 @@
 <li class="toctree-l3"><a class="reference internal" href="ductus.render.html">ductus.render</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.score.html">ductus.score</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.segment.html">ductus.segment</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.services.html">ductus.services</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.tells.html">ductus.tells</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.tools.html">ductus.tools</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.wire.html">ductus.wire</a></li>
@@ -158,7 +160,10 @@ lean derived from them. A <a class="reference internal" href="#ductus.base.Repor
 <tr class="row-even"><td><p><a class="reference internal" href="#ductus.base.DIRECTIONS" title="ductus.base.DIRECTIONS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DIRECTIONS</span></code></a></p></td>
 <td><p>What a signal can argue for.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#ductus.base.LABELS" title="ductus.base.LABELS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LABELS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#ductus.base.OPAQUE_WEIGHT_CEILING" title="ductus.base.OPAQUE_WEIGHT_CEILING"><code class="xref py py-obj docutils literal notranslate"><span class="pre">OPAQUE_WEIGHT_CEILING</span></code></a></p></td>
+<td><p>a model's number (<code class="docutils literal notranslate"><span class="pre">curvature</span></code>, <code class="docutils literal notranslate"><span class="pre">classifier</span></code>) or an outside service's label (<code class="docutils literal notranslate"><span class="pre">outside</span></code>).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#ductus.base.LABELS" title="ductus.base.LABELS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LABELS</span></code></a></p></td>
 <td><p>The coarse vocabulary a segment is labelled with.</p></td>
 </tr>
 </tbody>
@@ -191,6 +196,19 @@ does not discriminate – it is kept because hiding it would be dishonest.</p>
 <span class="sig-prename descclassname"><span class="pre">ductus.base.</span></span><span class="sig-name descname"><span class="pre">LABELS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('leans-machine',</span> <span class="pre">'leans-human',</span> <span class="pre">'mixed-signals',</span> <span class="pre">'uncertain',</span> <span class="pre">'no-evidence')</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.base.LABELS" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.base.LABELS'">¶</a></dt>
 <dd><p>The coarse vocabulary a segment is labelled with. Deliberately not a
 percentage: see <code class="docutils literal notranslate"><span class="pre">docs/why-no-percentage.md</span></code>.</p>
+</dd></dl>
+<dl class="py data">
+<dt class="sig sig-object py" id="ductus.base.OPAQUE_WEIGHT_CEILING">
+<span class="sig-prename descclassname"><span class="pre">ductus.base.</span></span><span class="sig-name descname"><span class="pre">OPAQUE_WEIGHT_CEILING</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.45</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.base.OPAQUE_WEIGHT_CEILING" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.base.OPAQUE_WEIGHT_CEILING'">¶</a></dt>
+<dd><p>a model’s number
+(<code class="docutils literal notranslate"><span class="pre">curvature</span></code>, <code class="docutils literal notranslate"><span class="pre">classifier</span></code>) or an outside service’s label (<code class="docutils literal notranslate"><span class="pre">outside</span></code>). An
+opinion without reasons does not outvote evidence a reader can check. Every such
+table is held to it by <code class="docutils literal notranslate"><span class="pre">tests/test_providers.py</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The most a single piece of evidence nobody can inspect may weigh</p>
+</dd>
+</dl>
 </dd></dl>
 <dl class="py class">
 <dt class="sig sig-object py" id="ductus.base.Report">
@@ -291,6 +309,7 @@ viewer re-find a finding after the text around it changed.</p>
 <ul>
 <li><a :data-current="activeSection === '#ductus.base.DIRECTIONS'" class="reference internal" href="#ductus.base.DIRECTIONS"><code class="docutils literal notranslate"><span class="pre">DIRECTIONS</span></code></a></li>
 <li><a :data-current="activeSection === '#ductus.base.LABELS'" class="reference internal" href="#ductus.base.LABELS"><code class="docutils literal notranslate"><span class="pre">LABELS</span></code></a></li>
+<li><a :data-current="activeSection === '#ductus.base.OPAQUE_WEIGHT_CEILING'" class="reference internal" href="#ductus.base.OPAQUE_WEIGHT_CEILING"><code class="docutils literal notranslate"><span class="pre">OPAQUE_WEIGHT_CEILING</span></code></a></li>
 <li><a :data-current="activeSection === '#ductus.base.Report'" class="reference internal" href="#ductus.base.Report"><code class="docutils literal notranslate"><span class="pre">Report</span></code></a><ul>
 <li><a :data-current="activeSection === '#ductus.base.Report.signals'" class="reference internal" href="#ductus.base.Report.signals"><code class="docutils literal notranslate"><span class="pre">Report.signals</span></code></a></li>
 </ul>
@@ -316,7 +335,7 @@ viewer re-find a finding after the text around it changed.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=26ffa1e9"></script>
+<script src="../_static/documentation_options.js?v=828725f0"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

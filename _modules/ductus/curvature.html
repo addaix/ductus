@@ -115,6 +115,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../api.html">API reference</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../_autosummary/ductus.html">ductus</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ductus.base.html">ductus.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ductus.classifier.html">ductus.classifier</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ductus.consensus.html">ductus.consensus</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ductus.core.html">ductus.core</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ductus.curvature.html">ductus.curvature</a></li>
@@ -127,6 +128,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ductus.render.html">ductus.render</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ductus.score.html">ductus.score</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ductus.segment.html">ductus.segment</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ductus.services.html">ductus.services</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ductus.tells.html">ductus.tells</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ductus.tools.html">ductus.tools</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ductus.wire.html">ductus.wire</a></li>
@@ -669,6 +671,15 @@
 </span><span id="line-478">        <span class="p">),</span>
 </span><span id="line-479">        <span class="n">span</span><span class="o">=</span><span class="n">Span</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">span</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">span</span><span class="o">.</span><span class="n">end</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="n">span</span><span class="o">.</span><span class="n">level</span><span class="p">),</span>
 </span><span id="line-480">    <span class="p">)</span>
+</span><span id="line-481">
+</span><span id="line-482">
+</span><span id="line-483"><span class="c1">#: Public names for the two helpers another local model (``ductus.classifier``) needs.</span>
+</span><span id="line-484"><span class="n">require_torch</span> <span class="o">=</span> <span class="n">_torch</span>
+</span><span id="line-485"><span class="n">pick_device</span> <span class="o">=</span> <span class="n">_pick_device</span>
+</span><span id="line-486">
+</span><span id="line-487"><span class="c1"># Declared at the definition, so a surface listing the providers reads it from here.</span>
+</span><span id="line-488"><span class="n">fast_detect_gpt</span><span class="o">.</span><span class="n">extra</span> <span class="o">=</span> <span class="s2">"local"</span>  <span class="c1"># type: ignore[attr-defined]</span>
+</span><span id="line-489"><span class="n">binoculars</span><span class="o">.</span><span class="n">extra</span> <span class="o">=</span> <span class="s2">"local"</span>  <span class="c1"># type: ignore[attr-defined]</span>
 </span></code></pre></div>
     </div></div>
           </main>
@@ -682,7 +693,7 @@
 </footer>
     </div>
     
-    <script src="../../_static/documentation_options.js?v=26ffa1e9"></script>
+    <script src="../../_static/documentation_options.js?v=828725f0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

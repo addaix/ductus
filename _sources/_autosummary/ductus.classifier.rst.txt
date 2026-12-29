@@ -1,0 +1,26 @@
+ductus.classifier
+=================
+
+.. automodule:: ductus.classifier
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      CLASSIFIER_REVISION
+      AI_LABEL
+      MAX_TOKENS
+      MIN_WORDS
+      MACHINE_BANDS
+      HUMAN_BANDS
+      MEASURED_CUTS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      band_for
+      classifier
+      machine_score
+   

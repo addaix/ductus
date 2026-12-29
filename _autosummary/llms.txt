@@ -6,6 +6,7 @@
 
 - [ductus](ductus.html.md): ductus – gauge which parts of a text read as machine-written, and why.
 - [ductus.base](ductus.base.html.md): The data model: where a finding lives, what it claims, and how much it weighs.
+- [ductus.classifier](ductus.classifier.html.md): An open, fine-tuned classifier, run on this machine: the free provider. &#91;local&#93; extra.
 - [ductus.consensus](ductus.consensus.html.md): Several close readers, and the sentences at least k of them agree on.
 - [ductus.core](ductus.core.html.md): The core: stream segments, or take the whole report. Everything else is a surface.
 - [ductus.curvature](ductus.curvature.html.md): Model-based detectors – the &#91;local&#93; extra. Two more functions of the same shape.
@@ -18,6 +19,10 @@
 - [ductus.render](ductus.render.html.md): Turning a report into something a person reads: JSON, Markdown, or HTML.
 - [ductus.score](ductus.score.html.md): Turning evidence into a lean – the aggregate= seam.
 - [ductus.segment](ductus.segment.html.md): Cutting a text into the units that get scored – the segmenter= seam.
+- [ductus.services](ductus.services.html.md): The outside detection services ductus can ask, one file each.
+- [ductus.services.base](ductus.services.base.html.md): What an outside detection service is: the contract every provider file fills in.
+- [ductus.services.gptzero](ductus.services.gptzero.html.md): GPTZero: a call on the whole text, with a confidence category, and highlighted sentences.
+- [ductus.services.pangram](ductus.services.pangram.html.md): Pangram: a label and a coarse confidence band for each window, with offsets.
 - [ductus.tells](ductus.tells.html.md): The tells catalogue: named regular-expression patterns, tiered by confidence.
 - [ductus.tools](ductus.tools.html.md): The verb SSOT: plain functions, JSON-ready in, JSON-ready out.
 - [ductus.wire](ductus.wire.html.md): One HTTPS request that stops when it is told to: the default transport of

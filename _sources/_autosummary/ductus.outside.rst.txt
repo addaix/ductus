@@ -17,11 +17,16 @@ ductus.outside
 
    .. autosummary::
    
+      as_bearer
       called_over
       calling_from
+      consult
+      in_header
       missing_for
       outside_detector
       preview
+      standing
+      switch
    
    .. rubric:: Classes
 

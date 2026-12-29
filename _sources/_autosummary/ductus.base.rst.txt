@@ -10,6 +10,7 @@ ductus.base
    
       SCHEMA_VERSION
       DIRECTIONS
+      OPAQUE_WEIGHT_CEILING
       LABELS
    
    .. rubric:: Classes

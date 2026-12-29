@@ -1,0 +1,29 @@
+ductus.services.base
+====================
+
+.. automodule:: ductus.services.base
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      as_bearer
+      in_header
+      words
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Answer
+      Passage
+      Request
+      Service
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      ServiceFailed
+   

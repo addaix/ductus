@@ -1,4 +1,4 @@
-> built 2026-12-24 02:28 UTC from 7fce087 (main) · ductus 0.0.28. Details: build_info.json
+> built 2026-12-29 12:05 UTC from 20986ac (main) · ductus 0.0.29. Details: build_info.json
 
 # index.html.md
 
@@ -47,11 +47,11 @@ It would be cheap to quote other people’s numbers and not measure our own. Acr
 | **per document** (paragraph / sentence) | 0.0% / 0.0% | 2.0% / 1.0%    | 0.0% / 0.0% | 0.0% / 0.0%      |
 | per sentence                            | 0.4%        | 1.6%           | 2.0%        | 0.4%             |
 
-On 1,500 further non-native essays held out from the calibration, the document rate is 0.8% (paragraph) and 0.3% (sentence). **It was bought with recall, and the price is steep**: the document verdict now calls 2 of 100 machine-written essays `leans-machine` where it called 25, so a document label is rare in both directions and the flagged *sentences*, which did not change, are where the evidence is. [`non-native-calibration.md`]() has the pre-registered procedure and every number.
+On 1,500 further non-native essays held out from the calibration, the document rate is 0.8% (paragraph) and 0.3% (sentence). **It was bought with recall, and the price is steep**: the document verdict now calls 2 of 100 machine-written essays `leans-machine` where it called 25, so a document label is rare in both directions and the flagged *sentences*, which did not change, are where the evidence is. [`non-native-calibration.md`](misc/docs/non-native-calibration.md) has the pre-registered procedure and every number.
 
 The document verdict is **conservative by design**: it rarely fires, in either direction, so absence of a document label is not evidence that a text is human-written. It is kept for now and will be revisited when a new calibration run exists; the span-level findings are the evidence to read.
 
-That is down from 20.6% overall, then 6.0%, and the way it came down is worth knowing. Three rules were found to be matching **nothing** in machine-written text while implicating 86 human documents between them — two of them were simply broken, catching ordinary negation (“I did not eat from the tree but from the bush”) and the everyday correlative (“not only fast, but also simple”). And the document-level verdict was rebuilt so that it stops treating *accumulation* as *corroboration*: a long document used to be more likely to be accused for being long. [`reducing-false-accusations.md`]() has the per-rule table and what it cost (nothing: not one correctly-flagged machine segment was lost).
+That is down from 20.6% overall, then 6.0%, and the way it came down is worth knowing. Three rules were found to be matching **nothing** in machine-written text while implicating 86 human documents between them — two of them were simply broken, catching ordinary negation (“I did not eat from the tree but from the bush”) and the everyday correlative (“not only fast, but also simple”). And the document-level verdict was rebuilt so that it stops treating *accumulation* as *corroboration*: a long document used to be more likely to be accused for being long. [`reducing-false-accusations.md`](misc/docs/reducing-false-accusations.md) has the per-rule table and what it cost (nothing: not one correctly-flagged machine segment was lost).
 
 Two things still to take from it. **A single flagged sentence is much better evidence than a flagged document.** And the bias does **not** run the way the literature predicts: it tracks *formal, fluent, essayistic* writing rather than simple writing, because the deterministic detectors look for rhetorical constructions that good writers also use. Before the document threshold was calibrated (addaix/ductus#30), what remained was concentrated in intermediate and advanced non-native writers, at 10%.
 
@@ -83,9 +83,11 @@ ductus gauge draft.md --detectors fast-detect-gpt,binoculars
 
 They stay opt-in because they need `torch` and a model download, which the default must not. **But if you have installed the extra, turn them on — at their default models.** Measured against a second fixture whose machine text was *not* written to blend into its surroundings, they find 12 of 75 machine-written sentences at 86% precision where the deterministic set finds 0 of 75 — and they falsely accuse human writers far *less* often than the deterministic default does (6.3% of 350 human texts for `binoculars`, against 20.6%).
 
-Do not assume a bigger proxy model is an upgrade. A stronger Binoculars pair was measured, found more machine text on both fixtures, and **nearly doubled its false accusations on human writing** — so the defaults stayed where they were. If you change `model=`, `observer=` or `performer=`, re-run `python misc/measure_false_positives.py --pair-check` for your pair. The numbers, including the unflattering ones, are in [`phase-1-results.md`]() and [`phase-2-results.md`](); why a continuous score becomes a banded signal rather than a weight is [`curvature-as-evidence.md`]().
+Do not assume a bigger proxy model is an upgrade. A stronger Binoculars pair was measured, found more machine text on both fixtures, and **nearly doubled its false accusations on human writing** — so the defaults stayed where they were. If you change `model=`, `observer=` or `performer=`, re-run `python misc/measure_false_positives.py --pair-check` for your pair. The numbers, including the unflattering ones, are in [`phase-1-results.md`](misc/docs/phase-1-results.md) and [`phase-2-results.md`](misc/docs/phase-2-results.md); why a continuous score becomes a banded signal rather than a weight is [`curvature-as-evidence.md`](misc/docs/curvature-as-evidence.md).
 
 Note what they do *not* do: they compare passages **within** a document and so cannot say whether a whole text is machine-written. Answering that honestly needs a calibration this package does not have yet.
+
+A third local reader, `classifier`, asks a small open model fine-tuned to tell human from machine text (`MayZhou/e5-small-lora-ai-generated-detector`, MIT, 33M parameters; `model=` takes any Hugging Face sequence classifier). Measured here, it **can only speak for the writer**: every cut on its machine side caught human writers before it found machine text, so it has no machine side at all, while its lowest scores were clean (55 of 588 human paragraphs at or below 0.30, and no machine one). It is free, sends nothing, and is off by default. The numbers are in [`provider-facade-decision.md`](misc/docs/provider-facade-decision.md).
 
 ## What leaves your machine
 
@@ -94,7 +96,7 @@ Note what they do *not* do: they compare passages **within** a document and so c
 1. **An outside detection service**, which is off until you switch it on, as below.
 2. **An agent using the shipped skills.** The agent reads the text, so whoever runs its model receives it, as with anything else you show an agent.
 
-One outside service has an adapter: [Pangram](https://www.pangram.com), chosen because it makes the fewest false accusations, or ties for the fewest, in all four independent tests found ([the comparison]()). Using it sends the **whole text** to that company, which stores it in the United States until you ask for its deletion or 365 days after your license expires, whichever comes first, and says it does not train on it. It costs $0.05 for each started 100 words (prices and policy as of 23 December 2026).
+Two outside services have an adapter. [Pangram](https://www.pangram.com) comes first, because it makes the fewest false accusations, or ties for the fewest, in every independent test found ([the comparison](misc/docs/research/outside-detectors.md)). Using it sends the **whole text** to that company, which stores it in the United States until you ask for its deletion or 365 days after your license expires, whichever comes first, and says it does not train on it. It costs $0.05 for each started 100 words (prices and policy as of 23 December 2026). [GPTZero](https://gptzero.me) is the second: the most widely used, as careful as Pangram in two of the independent tests, and sold by monthly plan. Its developer page says API text is not stored or trained on, while the policy of its new owner says content trains models unless switched off in the account, so check that setting. Why these two, and what the others would need, is [`provider-facade-decision.md`](misc/docs/provider-facade-decision.md).
 
 See what would be sent, where and at what cost. This sends nothing and needs no account:
 
@@ -102,7 +104,13 @@ See what would be sent, where and at what cost. This sends nothing and needs no 
 ductus would-send draft.md pangram
 ```
 
-To use it, **two things must both be true**. First, switch it on in `~/.config/ductus/config.yaml`:
+To use one, **two things must both be true**. First, switch it on, which writes `enabled: true` into your own `~/.config/ductus/config.yaml` (in your own terminal only: never over MCP or HTTP, nor by a program without a terminal; `switch-off` undoes it):
+
+```bash
+ductus switch-on pangram
+```
+
+or edit the file yourself:
 
 ```yaml
 outside:
@@ -111,7 +119,9 @@ outside:
     # allow_from: [mcp, http]   # only if callers over MCP or HTTP may use it too
     # max_chars: 20000          # a longer text is not sent
     # timeout: 60               # seconds, for the whole exchange
+    # max_cost_usd: 1.00        # a text estimated to cost more is not sent
     # api_key: "..."            # or leave it in PANGRAM_API_KEY
+    # options: {model: pangram-4}   # only the request fields the service declares
 ```
 
 The file has to be yours, and writable only by you (`chmod 600 ~/.config/ductus/config.yaml`), or it is refused. The key can be in that file or in `PANGRAM_API_KEY`; if both are set, **the file’s is used**, because a variable may come from a project you are only visiting.
@@ -121,6 +131,16 @@ Then name the service in the call:
 ```bash
 ductus gauge draft.md --detectors default,pangram
 ```
+
+GPTZero is the same, with `gptzero` and `GPTZERO_API_KEY`. `ductus providers` lists every reader, local or outside, with its price and terms, whether you have switched it on, and whether a key is set (never the key).
+
+### Several readers, side by side
+
+```bash
+ductus compare draft.md pangram,gptzero,classifier,binoculars
+```
+
+One row per reader: what it said about the whole text, in its own words, and how many passages it leaned each way. ductus’s own reading is the first row and the only verdict; the others are shown, not combined, because a verdict built from them would be decided by readers nobody here has measured. A service you have not switched on is listed with what is missing, and nothing is sent to it. For a program, `--format json`; for the raw answer a service gave, probabilities included, `ductus.outside.consult(service, text)` returns it to your Python and nowhere else.
 
 | The call comes from                                                      | not named in the call (default, `default`, `all`, `*`)   | named, not switched on   | named, `enabled: true`   | named, `enabled: true` and `allow_from` lists this surface   |
 |--------------------------------------------------------------------------|----------------------------------------------------------|--------------------------|--------------------------|--------------------------------------------------------------|
@@ -158,12 +178,12 @@ One analysis, three outputs. Pick by who is reading.
 
 Hover (or keyboard-focus) any highlight and the reason appears beside it — which detector fired, which direction it argues, and what it weighs. Paragraphs carry a left border and a lean badge; the bar under each one is its evidence, one segment per signal.
 
-Two deliberate choices, both from the annotation-systems research in [`misc/docs/research/`]():
+Two deliberate choices, both from the annotation-systems research in [`misc/docs/research/`](misc/docs/research/annotation-editing-ux.md):
 
 - **Hue encodes score, and only score.** A perceptually-uniform ramp, warm for machine-leaning and cool for human-leaning, with lightness re-clamped per theme so it works in light and dark mode. Overlap is shown *structurally*, in the lane under the paragraph, never by blending colours — stacking translucent fills is what makes overlapping highlights unreadable.
 - **The reason is anchored to the highlight**, not parked in a corner, so the eye does not have to leave the text to find out why. Below 640px it falls back to a bottom sheet.
 
-The GIF above was recorded with [`walkthru`](https://github.com/thorwhalen/walkthru) driving a real browser — the script is [`misc/demo/make_gif.py`](), and it is the whole pipeline: measure where the highlights are, build a demo document whose camera zooms to them, play it against a recording page, render the capture to a GIF.
+The GIF above was recorded with [`walkthru`](https://github.com/thorwhalen/walkthru) driving a real browser — the script is [`misc/demo/make_gif.py`](misc/demo/make_gif.py), and it is the whole pipeline: measure where the highlights are, build a demo document whose camera zooms to them, play it against a recording page, render the capture to a GIF.
 
 ## Agent skills
 
@@ -239,7 +259,7 @@ Same rule as MCP, one layer further: `ductus.http.ROUTED_FUNCS` is *derived* fro
 
 ## The editor: score, edit, score again
 
-An example frontend lives in [`frontend/`]() — paste a text, read it, edit it, read it again, with every finding anchored to the characters that carry it.
+An example frontend lives in [`frontend/`](frontend/) — paste a text, read it, edit it, read it again, with every finding anchored to the characters that carry it.
 
 ```bash
 pip install 'ductus[http]'
@@ -253,7 +273,7 @@ Three things decide its design, and the first two are correctness rather than ta
 - **An edit invalidates, it never re-anchors.** Positions are kept exact through every keystroke (ProseMirror’s `Mapping`); validity is not inherited. A finding whose text has changed goes hatched and reads “unverified” until you read again — re-attaching an old score to new text is a false claim, not a stale cache. A finding is invalidated when the edit touches its characters *or anywhere in its segment*, because segment scores are per unit of text; the document verdict is invalidated by any edit at all.
 - **The TypeScript is generated from the Python.** `frontend/src/generated/client.ts` from the service’s OpenAPI, `report.ts` from the dataclasses in `base.py`. `tests/test_generated_sources.py` fails if they drift, so a renamed field is a failing `pytest` run rather than an `undefined` in a browser.
 
-The stack is Vite + TypeScript + ProseMirror and deliberately no framework, no state library and no persistence. Why, and what each of those costs, is in [`misc/docs/frontend-stack-decision.md`]().
+The stack is Vite + TypeScript + ProseMirror and deliberately no framework, no state library and no persistence. Why, and what each of those costs, is in [`misc/docs/frontend-stack-decision.md`](misc/docs/frontend-stack-decision.md).
 
 **The interface holds the same line the reports do.** No percentage anywhere. The measured false-positive rate sits beside the verdict rather than in a footer, loudest in the one case where the verdict is a claim about a person — because an interface makes a verdict feel authoritative in a way a paragraph does not, and the person most likely to be wronged by this page is the careful essayist whose prose it just lit up.
 
@@ -269,7 +289,7 @@ gauge(
 gauge(text, aggregate=my_scorer)  # (signals, *, n_chars) -> (lean, strength, label)
 ```
 
-The `aggregate=` default is `density_aggregate`, which divides evidence by how much text produced it: two stray signals mean something different in 600 characters than in 3000. The length-blind `aggregate` it replaced is still exported, and the measurement that chose between them is in [`phase-2-results.md`]() — it cut false accusations on human text from 34.3% to 20.6% at no measured cost in findings.
+The `aggregate=` default is `density_aggregate`, which divides evidence by how much text produced it: two stray signals mean something different in 600 characters than in 3000. The length-blind `aggregate` it replaced is still exported, and the measurement that chose between them is in [`phase-2-results.md`](misc/docs/phase-2-results.md) — it cut false accusations on human text from 34.3% to 20.6% at no measured cost in findings.
 
 A detector is a plain function `(text, span) -> Iterator[Signal]`. Fast-DetectGPT and Binoculars are exactly that and nothing more — `ductus/curvature.py` adds no base class, no core change and no import cost. A detector that asks an outside service has the same shape too: `ductus/outside.py` holds the permission, limits, failure handling and disclosure once, and a second service is one `Service` record with two small functions (what to ask, how to read the answer).
 
@@ -692,23 +712,25 @@ True
 
 ### Modules
 
-| [`base`](_autosummary/ductus.base.html.md#module-ductus.base)           | The data model: where a finding lives, what it claims, and how much it weighs.                                                                                   |
-|------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`consensus`](_autosummary/ductus.consensus.html.md#module-ductus.consensus) | Several close readers, and the sentences at least `k` of them agree on.                                                                                          |
-| [`core`](_autosummary/ductus.core.html.md#module-ductus.core)           | The core: stream segments, or take the whole report.                                                                                                             |
-| [`curvature`](_autosummary/ductus.curvature.html.md#module-ductus.curvature) | Model-based detectors -- the `[local]` extra.                                                                                                                    |
-| [`data`](_autosummary/ductus.data.html.md#module-ductus.data)           | Bundled non-code data: the tells catalogue, agent skills, and the reader subagent.                                                                               |
-| [`detect`](_autosummary/ductus.detect.html.md#module-ductus.detect)       | The detectors -- the `detectors=` seam.                                                                                                                          |
-| [`http`](_autosummary/ductus.http.html.md#module-ductus.http)           | The HTTP surface: the same verbs the CLI dispatches, served over HTTP.                                                                                           |
-| [`limits`](_autosummary/ductus.limits.html.md#module-ductus.limits)       | The measured limits of the shipped defaults: the one place their numbers live.                                                                                   |
-| [`mcp`](_autosummary/ductus.mcp.html.md#module-ductus.mcp)             | The MCP surface: the same verbs the CLI dispatches, emitted as MCP tools.                                                                                        |
-| [`outside`](_autosummary/ductus.outside.html.md#module-ductus.outside)     | Outside AI-text detection services: off by default, and never on by accident.                                                                                    |
-| [`render`](_autosummary/ductus.render.html.md#module-ductus.render)       | Turning a report into something a person reads: JSON, Markdown, or HTML.                                                                                         |
-| [`score`](_autosummary/ductus.score.html.md#module-ductus.score)         | Turning evidence into a lean -- the `aggregate=` seam.                                                                                                           |
-| [`segment`](_autosummary/ductus.segment.html.md#module-ductus.segment)     | Cutting a text into the units that get scored -- the `segmenter=` seam.                                                                                          |
-| [`tells`](_autosummary/ductus.tells.html.md#module-ductus.tells)         | The tells catalogue: named regular-expression patterns, tiered by confidence.                                                                                    |
-| [`tools`](_autosummary/ductus.tools.html.md#module-ductus.tools)         | The verb SSOT: plain functions, JSON-ready in, JSON-ready out.                                                                                                   |
-| [`wire`](_autosummary/ductus.wire.html.md#module-ductus.wire)           | One HTTPS request that stops when it is told to: the default transport of [`ductus.outside`](_autosummary/ductus.outside.html.md#module-ductus.outside). |
+| [`base`](_autosummary/ductus.base.html.md#module-ductus.base)             | The data model: where a finding lives, what it claims, and how much it weighs.                                                                                   |
+|--------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`classifier`](_autosummary/ductus.classifier.html.md#module-ductus.classifier) | An open, fine-tuned classifier, run on this machine: the free provider.                                                                                          |
+| [`consensus`](_autosummary/ductus.consensus.html.md#module-ductus.consensus)   | Several close readers, and the sentences at least `k` of them agree on.                                                                                          |
+| [`core`](_autosummary/ductus.core.html.md#module-ductus.core)             | The core: stream segments, or take the whole report.                                                                                                             |
+| [`curvature`](_autosummary/ductus.curvature.html.md#module-ductus.curvature)   | Model-based detectors -- the `[local]` extra.                                                                                                                    |
+| [`data`](_autosummary/ductus.data.html.md#module-ductus.data)             | Bundled non-code data: the tells catalogue, agent skills, and the reader subagent.                                                                               |
+| [`detect`](_autosummary/ductus.detect.html.md#module-ductus.detect)         | The detectors -- the `detectors=` seam.                                                                                                                          |
+| [`http`](_autosummary/ductus.http.html.md#module-ductus.http)             | The HTTP surface: the same verbs the CLI dispatches, served over HTTP.                                                                                           |
+| [`limits`](_autosummary/ductus.limits.html.md#module-ductus.limits)         | The measured limits of the shipped defaults: the one place their numbers live.                                                                                   |
+| [`mcp`](_autosummary/ductus.mcp.html.md#module-ductus.mcp)               | The MCP surface: the same verbs the CLI dispatches, emitted as MCP tools.                                                                                        |
+| [`outside`](_autosummary/ductus.outside.html.md#module-ductus.outside)       | Outside AI-text detection services: off by default, and never on by accident.                                                                                    |
+| [`render`](_autosummary/ductus.render.html.md#module-ductus.render)         | Turning a report into something a person reads: JSON, Markdown, or HTML.                                                                                         |
+| [`score`](_autosummary/ductus.score.html.md#module-ductus.score)           | Turning evidence into a lean -- the `aggregate=` seam.                                                                                                           |
+| [`segment`](_autosummary/ductus.segment.html.md#module-ductus.segment)       | Cutting a text into the units that get scored -- the `segmenter=` seam.                                                                                          |
+| [`services`](_autosummary/ductus.services.html.md#module-ductus.services)     | The outside detection services ductus can ask, one file each.                                                                                                    |
+| [`tells`](_autosummary/ductus.tells.html.md#module-ductus.tells)           | The tells catalogue: named regular-expression patterns, tiered by confidence.                                                                                    |
+| [`tools`](_autosummary/ductus.tools.html.md#module-ductus.tools)           | The verb SSOT: plain functions, JSON-ready in, JSON-ready out.                                                                                                   |
+| [`wire`](_autosummary/ductus.wire.html.md#module-ductus.wire)             | One HTTPS request that stops when it is told to: the default transport of [`ductus.outside`](_autosummary/ductus.outside.html.md#module-ductus.outside). |
 
 
 # _autosummary/ductus.base.html.md
@@ -741,10 +763,11 @@ lean derived from them. A [`Report`](_autosummary/ductus.base.html.md#ductus.bas
 
 ### Module Attributes
 
-| [`SCHEMA_VERSION`](_autosummary/ductus.base.html.md#ductus.base.SCHEMA_VERSION)   | Bumped when the serialized shape of a Report changes incompatibly.   |
-|-------------------------------------------------------------------|----------------------------------------------------------------------|
-| [`DIRECTIONS`](_autosummary/ductus.base.html.md#ductus.base.DIRECTIONS)       | What a signal can argue for.                                         |
-| [`LABELS`](_autosummary/ductus.base.html.md#ductus.base.LABELS)           | The coarse vocabulary a segment is labelled with.                    |
+| [`SCHEMA_VERSION`](_autosummary/ductus.base.html.md#ductus.base.SCHEMA_VERSION)        | Bumped when the serialized shape of a Report changes incompatibly.                      |
+|------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| [`DIRECTIONS`](_autosummary/ductus.base.html.md#ductus.base.DIRECTIONS)            | What a signal can argue for.                                                            |
+| [`OPAQUE_WEIGHT_CEILING`](_autosummary/ductus.base.html.md#ductus.base.OPAQUE_WEIGHT_CEILING) | a model's number (`curvature`, `classifier`) or an outside service's label (`outside`). |
+| [`LABELS`](_autosummary/ductus.base.html.md#ductus.base.LABELS)                | The coarse vocabulary a segment is labelled with.                                       |
 
 ### Classes
 
@@ -763,6 +786,16 @@ does not discriminate – it is kept because hiding it would be dishonest.
 
 The coarse vocabulary a segment is labelled with. Deliberately not a
 percentage: see `docs/why-no-percentage.md`.
+
+### ductus.base.OPAQUE_WEIGHT_CEILING *= 0.45*
+
+a model’s number
+(`curvature`, `classifier`) or an outside service’s label (`outside`). An
+opinion without reasons does not outvote evidence a reader can check. Every such
+table is held to it by `tests/test_providers.py`.
+
+* **Type:**
+  The most a single piece of evidence nobody can inspect may weigh
 
 ### *class* ductus.base.Report(text_sha256, n_chars, document, segments, detectors, segmenter, schema_version='1', calibration='uncalibrated', meta=dict())
 
@@ -848,6 +881,132 @@ Build a span over `text`, capturing its re-anchoring context.
 
 * **Return type:**
   [`Span`](_autosummary/ductus.base.html.md#ductus.base.Span)
+
+
+# _autosummary/ductus.classifier.html.md
+
+# ductus.classifier
+
+An open, fine-tuned classifier, run on this machine: the free provider. `[local]` extra.
+
+[`classifier()`](_autosummary/ductus.classifier.html.md#ductus.classifier.classifier) is a detector like every other, `(text, span) -> Iterator[Signal]`.
+It asks a small open model trained to tell human from machine text what it makes of the
+span, and turns its answer into a signal only when that answer is far from the middle.
+Nothing leaves the machine; the model is downloaded once.
+
+**The default model** is `MayZhou/e5-small-lora-ai-generated-detector` (MIT licence,
+33M parameters, loads with the standard `transformers` classes). On the RAID
+leaderboard it finds 94% of machine text at a 5% false-positive rate with no attack,
+next to 95% for `desklib/ai-text-detector-v1.01` at twelve times the size. Pass
+`model=` for any `AutoModelForSequenceClassification` and `ai_label=` for the
+index of its machine class. RAID’s machine text comes from older generators; one
+independent study found an open classifier of this kind *worse than chance* on text
+from current models, so this one is opt-in and its own numbers are in
+`misc/docs/provider-facade-decision.md`.
+
+**It speaks for the writer only.** The model’s output is a number, so ductus chooses
+the cut, by the cost of each error (`error-costs`). Measured on 588 human-written
+paragraphs and 492 machine-written ones, there is no cut on the machine side that does
+not catch human writing first: the highest human scores sit above the highest machine
+scores. On the human side the lowest scores are clean: at or below 0.30, 55 human
+paragraphs and no machine one. So [`MACHINE_BANDS`](_autosummary/ductus.classifier.html.md#ductus.classifier.MACHINE_BANDS) is empty and the detector can
+only argue *human*, which is still evidence (`CLAUDE.md`: a detector that can only
+accuse is not a measuring instrument, and one that can only clear is a useful witness).
+The cuts are data, set from that measurement, which is in-sample
+(`misc/docs/provider-facade-decision.md` has the table); a different `model=` needs
+its own, and `machine_bands=` is there for one that earns them. No weight exceeds the
+other model-based detectors’ ceiling ([`ductus.curvature.BANDS`](_autosummary/ductus.curvature.html.md#ductus.curvature.BANDS)), and the model’s
+number never reaches a report.
+
+```pycon
+>>> band_for(0.999), band_for(0.5), band_for(0.25), band_for(0.08)
+(None, None, ('human', 'moderate', 0.3), ('human', 'strong', 0.45))
+```
+
+### Module Attributes
+
+| [`CLASSIFIER_REVISION`](_autosummary/ductus.classifier.html.md#ductus.classifier.CLASSIFIER_REVISION)   | MIT).                                                                                                                                     |
+|------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| [`AI_LABEL`](_autosummary/ductus.classifier.html.md#ductus.classifier.AI_LABEL)              | LABEL_1).                                                                                                                                 |
+| [`MAX_TOKENS`](_autosummary/ductus.classifier.html.md#ductus.classifier.MAX_TOKENS)            | The model reads at most this many tokens at once; a longer span is read in windows and the windows' answers averaged, weighted by length. |
+| [`MIN_WORDS`](_autosummary/ductus.classifier.html.md#ductus.classifier.MIN_WORDS)             | Fewer words than this and the model's answer is not worth a signal.                                                                       |
+| [`MACHINE_BANDS`](_autosummary/ductus.classifier.html.md#ductus.classifier.MACHINE_BANDS)         | `(lowest score, band, weight)` for the machine side, strongest first.                                                                     |
+| [`HUMAN_BANDS`](_autosummary/ductus.classifier.html.md#ductus.classifier.HUMAN_BANDS)           | `(highest score, band, weight)` for the human side, strongest first.                                                                      |
+| [`MEASURED_CUTS`](_autosummary/ductus.classifier.html.md#ductus.classifier.MEASURED_CUTS)         | Cuts that were measured, by `(model, revision)`.                                                                                          |
+
+### Functions
+
+| [`band_for`](_autosummary/ductus.classifier.html.md#ductus.classifier.band_for)(score, \*[, machine_bands, human_bands])   | `(direction, band, weight)` for a machine-class score, or `None` in the middle.                                       |
+|------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|
+| [`classifier`](_autosummary/ductus.classifier.html.md#ductus.classifier.classifier)(text, span, \*[, model, revision, ...])  | An open classifier's reading of the span, banded; nothing in the middle.                                              |
+| [`machine_score`](_autosummary/ductus.classifier.html.md#ductus.classifier.machine_score)(quote, \*[, model, revision, ...])    | The model's share for its machine class, over windows of [`MAX_TOKENS`](_autosummary/ductus.classifier.html.md#ductus.classifier.MAX_TOKENS). |
+
+### ductus.classifier.AI_LABEL *= 1*
+
+LABEL_1).
+
+* **Type:**
+  The index of the machine class in the default model’s output (its card
+
+### ductus.classifier.CLASSIFIER_REVISION *= '483fc4969592dc20e00e5130e7187b5dd25dbcc7'*
+
+MIT). Pinned,
+because cuts measured on one set of weights say nothing about the next push.
+
+* **Type:**
+  The exact weights that were measured (the model card read 29 Dec 2026
+
+### ductus.classifier.HUMAN_BANDS *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[float](https://docs.python.org/3/builtins/functions.html#float), [str](https://docs.python.org/3/builtins/stdtypes.html#str), [float](https://docs.python.org/3/builtins/functions.html#float)], ...]* *= ((0.1, 'strong', 0.45), (0.3, 'moderate', 0.3))*
+
+`(highest score, band, weight)` for the human side, strongest first. At or below
+0.30: 55 of 588 human paragraphs, 0 of 492 machine ones; at or below 0.10: 1 and 0.
+Status: proposed, set by that measurement (in-sample).
+
+### ductus.classifier.MACHINE_BANDS *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[float](https://docs.python.org/3/builtins/functions.html#float), [str](https://docs.python.org/3/builtins/stdtypes.html#str), [float](https://docs.python.org/3/builtins/functions.html#float)], ...]* *= ()*
+
+`(lowest score, band, weight)` for the machine side, strongest first. A score is
+the model’s share for its machine class. **Empty**: for the default model, every cut
+measured would accuse human writers before it found machine text (29 Dec 2026, 588
+human and 492 machine paragraphs). Status: proposed, set by that measurement.
+
+### ductus.classifier.MAX_TOKENS *= 512*
+
+The model reads at most this many tokens at once; a longer span is read in windows
+and the windows’ answers averaged, weighted by length.
+
+### ductus.classifier.MEASURED_CUTS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [str](https://docs.python.org/3/builtins/stdtypes.html#str)], [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple), [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)]]* *= {('MayZhou/e5-small-lora-ai-generated-detector', '483fc4969592dc20e00e5130e7187b5dd25dbcc7'): ((), ((0.1, 'strong', 0.45), (0.3, 'moderate', 0.3)))}*
+
+Cuts that were measured, by `(model, revision)`. A model that is not here gets no
+cuts from ductus: pass `machine_bands=` and `human_bands=` measured for it.
+
+### ductus.classifier.MIN_WORDS *= 25*
+
+Fewer words than this and the model’s answer is not worth a signal.
+
+### ductus.classifier.band_for(score, `*`, machine_bands=(), human_bands=((0.1, 'strong', 0.45), (0.3, 'moderate', 0.3)))
+
+`(direction, band, weight)` for a machine-class score, or `None` in the middle.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`float`](https://docs.python.org/3/builtins/functions.html#float)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### ductus.classifier.classifier(text, span, `*`, model='MayZhou/e5-small-lora-ai-generated-detector', revision='483fc4969592dc20e00e5130e7187b5dd25dbcc7', ai_label=1, device=None, min_words=25, machine_bands=None, human_bands=None)
+
+An open classifier’s reading of the span, banded; nothing in the middle.
+
+The cuts are the ones measured for `(model, revision)` ([`MEASURED_CUTS`](_autosummary/ductus.classifier.html.md#ductus.classifier.MEASURED_CUTS)). A
+model with none measured must be given `machine_bands=` and `human_bands=`;
+ductus does not lend one model’s cuts to another.
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Signal`](_autosummary/ductus.base.html.md#ductus.base.Signal)]
+
+### ductus.classifier.machine_score(quote, `*`, model='MayZhou/e5-small-lora-ai-generated-detector', revision='483fc4969592dc20e00e5130e7187b5dd25dbcc7', ai_label=1, device='cpu')
+
+The model’s share for its machine class, over windows of [`MAX_TOKENS`](_autosummary/ductus.classifier.html.md#ductus.classifier.MAX_TOKENS).
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
 
 # _autosummary/ductus.consensus.html.md
@@ -1326,7 +1485,7 @@ joins this tuple only after it has measurably beaten what is already here on
 * **Type:**
   What `detectors=None` means. Deliberately *not* `list(DETECTORS)`
 
-### ductus.detect.DETECTORS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Callable](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Span](_autosummary/ductus.base.html.md#ductus.base.Span)], [Iterator](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[Signal](_autosummary/ductus.base.html.md#ductus.base.Signal)]]]* *= {'binoculars': <function binoculars>, 'fast-detect-gpt': <function fast_detect_gpt>, 'forensic': <function forensic>, 'rhetoric': <function rhetoric>, 'rhythm': <function rhythm>, 'tells': <function tells>}*
+### ductus.detect.DETECTORS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Callable](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Span](_autosummary/ductus.base.html.md#ductus.base.Span)], [Iterator](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[Signal](_autosummary/ductus.base.html.md#ductus.base.Signal)]]]* *= {'binoculars': <function binoculars>, 'classifier': <function classifier>, 'fast-detect-gpt': <function fast_detect_gpt>, 'forensic': <function forensic>, 'rhetoric': <function rhetoric>, 'rhythm': <function rhythm>, 'tells': <function tells>}*
 
 The registry the `detectors=` seam resolves names against. It holds more than
 the default: the model-based detectors are nameable here so `--detectors
@@ -1514,7 +1673,7 @@ The service description, carried into the OpenAPI document. An HTTP client that
 reads anything at all reads this, so the limits belong here and not only in a
 README. The numbers come from [`ductus.limits`](_autosummary/ductus.limits.html.md#module-ductus.limits).
 
-### ductus.http.ROUTED_FUNCS *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[Callable](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[..., [Any](https://docs.python.org/3/library/typing.html#typing.Any)], ...]* *= (<function gauge>, <function baseline>, <function detectors>, <function segmenters>, <function tells>, <function would_send>)*
+### ductus.http.ROUTED_FUNCS *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[Callable](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[..., [Any](https://docs.python.org/3/library/typing.html#typing.Any)], ...]* *= (<function gauge>, <function baseline>, <function compare>, <function detectors>, <function providers>, <function segmenters>, <function tells>, <function would_send>)*
 
 One callable per read-only verb, derived from the CLI’s own list. Never
 hand-written. The filter reads `mutates_host`, declared at each verb’s own
@@ -1568,7 +1727,7 @@ because someone ran it to look at it.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### ductus.http.mk_app(\*, funcs=(<function gauge>, <function baseline>, <function detectors>, <function segmenters>, <function tells>, <function would_send>), title='ductus', description='Gauge which parts of a text read as machine-written, with every finding anchored to\\nthe exact characters that carry it.\\n\\nThis service never returns a percentage, a confidence, or a verdict about a person,\\nand a caller should not synthesise one from what it does return. It gives a lean in\\n[-1, +1], an evidence strength, a coarse label, and the signals behind them -- each\\nwith a quote that can be checked against the text.\\n\\nIts false-positive rate on human-written text is measured: with the default\\ndetectors, 0.8% of human-written documents are called \`leans-machine\`. Every one\\nof those is wrong. That rate was bought with recall: the document label is now rare on\\nmachine-written text too, so an unflagged document has not been cleared. A flagged\\n\*sentence\* is much better evidence than a flagged \*document\* -- the per-sentence rate\\nis 0.4-2%.\\n\\nThe bias runs toward formal, fluent, essayistic prose, not toward simple prose. In\\nthe measured corpus the native-speaker control was the most-accused group.\\n\\n"No findings" is a weak result, not a clean bill.\\n\\nNaming an outside service in \`detectors\` sends the whole text to that company, and is\\nrefused (403) unless the configuration of the user running this server allows it over\\nHTTP. \`would_send\` shows what would go, and sends nothing.\\n', guard_host_paths=True, ui=None, \*\*qh_kwargs)
+### ductus.http.mk_app(\*, funcs=(<function gauge>, <function baseline>, <function compare>, <function detectors>, <function providers>, <function segmenters>, <function tells>, <function would_send>), title='ductus', description='Gauge which parts of a text read as machine-written, with every finding anchored to\\nthe exact characters that carry it.\\n\\nThis service never returns a percentage, a confidence, or a verdict about a person,\\nand a caller should not synthesise one from what it does return. It gives a lean in\\n[-1, +1], an evidence strength, a coarse label, and the signals behind them -- each\\nwith a quote that can be checked against the text.\\n\\nIts false-positive rate on human-written text is measured: with the default\\ndetectors, 0.8% of human-written documents are called \`leans-machine\`. Every one\\nof those is wrong. That rate was bought with recall: the document label is now rare on\\nmachine-written text too, so an unflagged document has not been cleared. A flagged\\n\*sentence\* is much better evidence than a flagged \*document\* -- the per-sentence rate\\nis 0.4-2%.\\n\\nThe bias runs toward formal, fluent, essayistic prose, not toward simple prose. In\\nthe measured corpus the native-speaker control was the most-accused group.\\n\\n"No findings" is a weak result, not a clean bill.\\n\\nNaming an outside service in \`detectors\` sends the whole text to that company, and is\\nrefused (403) unless the configuration of the user running this server allows it over\\nHTTP. \`would_send\` shows what would go, and sends nothing.\\n', guard_host_paths=True, ui=None, \*\*qh_kwargs)
 
 Build a FastAPI app serving `funcs`, one POST endpoint per verb.
 
@@ -1722,7 +1881,7 @@ False
 What the server tells a model about itself. The limits are here rather than in a
 README because this is the only description an MCP client ever reads.
 
-### ductus.mcp.TOOL_REFS *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...]* *= ('ductus.tools:gauge', 'ductus.tools:baseline', 'ductus.tools:detectors', 'ductus.tools:segmenters', 'ductus.tools:tells', 'ductus.tools:would_send')*
+### ductus.mcp.TOOL_REFS *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...]* *= ('ductus.tools:gauge', 'ductus.tools:baseline', 'ductus.tools:compare', 'ductus.tools:detectors', 'ductus.tools:providers', 'ductus.tools:segmenters', 'ductus.tools:tells', 'ductus.tools:would_send')*
 
 One ref per read-only verb, derived from the CLI’s own list. Never hand-written.
 
@@ -1733,7 +1892,7 @@ Serve on stdio. The `ductus-mcp` console script.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### ductus.mcp.mk_mcp(`*`, name='ductus', refs=('ductus.tools:gauge', 'ductus.tools:baseline', 'ductus.tools:detectors', 'ductus.tools:segmenters', 'ductus.tools:tells', 'ductus.tools:would_send'), instructions='Gauge which parts of a text read as machine-written, with every finding anchored to\\nthe exact characters that carry it.\\n\\nThis server never returns a percentage, a confidence, or a verdict about a person, and\\na caller should not synthesise one from what it does return. It gives a lean in\\n[-1, +1], an evidence strength, a coarse label, and the signals behind them -- each\\nwith a quote that can be checked against the text.\\n\\nIts false-positive rate on human-written text is measured: with the default detectors,\\n0.8% of human-written documents are called leans-machine, and every one\\nof those is wrong. That rate was bought with recall: the document label is now rare on\\nmachine-written text too (about 2% of machine-written essays), so a document that\\nis not flagged has not been cleared. A flagged \*sentence\* is much better evidence than\\na flagged \*document\* -- the per-sentence rate is 0.4-2%. The bias runs toward\\nformal, fluent, essayistic prose\\nrather than toward simple prose; in the measured corpus the native-speaker control was\\nthe most-accused group.\\n\\n"No findings" is a weak result, not a clean bill.\\n\\nEverything runs on this machine unless \`detectors\` names an outside service. That sends\\nthe whole text to a company. It is refused here unless the user\\'s own configuration allows\\nit over MCP, and it is the user\\'s decision: do not name one unless they asked for it, and\\ndo not change that configuration for them. \`would_send\` shows what would go, and sends\\nnothing.\\n', middleware=None, auth=None)
+### ductus.mcp.mk_mcp(`*`, name='ductus', refs=('ductus.tools:gauge', 'ductus.tools:baseline', 'ductus.tools:compare', 'ductus.tools:detectors', 'ductus.tools:providers', 'ductus.tools:segmenters', 'ductus.tools:tells', 'ductus.tools:would_send'), instructions='Gauge which parts of a text read as machine-written, with every finding anchored to\\nthe exact characters that carry it.\\n\\nThis server never returns a percentage, a confidence, or a verdict about a person, and\\na caller should not synthesise one from what it does return. It gives a lean in\\n[-1, +1], an evidence strength, a coarse label, and the signals behind them -- each\\nwith a quote that can be checked against the text.\\n\\nIts false-positive rate on human-written text is measured: with the default detectors,\\n0.8% of human-written documents are called leans-machine, and every one\\nof those is wrong. That rate was bought with recall: the document label is now rare on\\nmachine-written text too (about 2% of machine-written essays), so a document that\\nis not flagged has not been cleared. A flagged \*sentence\* is much better evidence than\\na flagged \*document\* -- the per-sentence rate is 0.4-2%. The bias runs toward\\nformal, fluent, essayistic prose\\nrather than toward simple prose; in the measured corpus the native-speaker control was\\nthe most-accused group.\\n\\n"No findings" is a weak result, not a clean bill.\\n\\nEverything runs on this machine unless \`detectors\` names an outside service. That sends\\nthe whole text to a company. It is refused here unless the user\\'s own configuration allows\\nit over MCP, and it is the user\\'s decision: do not name one unless they asked for it, and\\ndo not change that configuration for them. \`would_send\` shows what would go, and sends\\nnothing.\\n', middleware=None, auth=None)
 
 Build an MCP server exposing `refs` as tools.
 
@@ -1782,14 +1941,22 @@ reads only the service’s own words for a passage – its label, and which of i
 bands the label is in – and [`WEIGHTS`](_autosummary/ductus.outside.html.md#ductus.outside.WEIGHTS) turns those into an ordinary
 [`Signal`](_autosummary/ductus.base.html.md#ductus.base.Signal). The scores are never read, so they cannot leak.
 
-**Adding a second service** is one [`Service`](_autosummary/ductus.outside.html.md#ductus.outside.Service) record: a function from the text to
-a [`Request`](_autosummary/ductus.outside.html.md#ductus.outside.Request), a function from the answer to an [`Answer`](_autosummary/ductus.outside.html.md#ductus.outside.Answer), and the facts a
-user needs before agreeing (host, price, what is kept). Permission, limits, anchoring,
-failure and disclosure are already here and are the same for all of them.
+**Adding a service** is one file in [`ductus.services`](_autosummary/ductus.services.html.md#module-ductus.services): a [`Service`](_autosummary/ductus.outside.html.md#ductus.outside.Service) record
+with a function from the text to a [`Request`](_autosummary/ductus.outside.html.md#ductus.outside.Request), a function from the answer to an
+[`Answer`](_autosummary/ductus.outside.html.md#ductus.outside.Answer), and the facts a user needs before agreeing (host, price, what is kept).
+Permission, limits, anchoring, failure and disclosure are already here and are the same
+for all of them. The design, the providers chosen and the ones left open is
+`misc/docs/provider-facade-decision.md`.
+
+**Escape hatches**, both narrow. A user may set the request fields a service declares in
+its `options` (`options: {model: pangram-4}` in the same configuration), and nothing
+else. And [`consult()`](_autosummary/ductus.outside.html.md#ductus.outside.consult) returns a service’s [`Answer`](_autosummary/ductus.outside.html.md#ductus.outside.Answer) with the answer as it came
+(`raw`, probabilities included) to a Python caller who asks for it; no report, renderer
+or surface reads it.
 
 ```pycon
 >>> sorted(SERVICES)
-['pangram']
+['gptzero', 'pangram']
 >>> from ductus.detect import DEFAULT_DETECTORS, DETECTORS
 >>> set(SERVICES) & (set(DETECTORS) | set(DEFAULT_DETECTORS))
 set()
@@ -1800,21 +1967,26 @@ set()
 | [`REMOTE_SURFACES`](_autosummary/ductus.outside.html.md#ductus.outside.REMOTE_SURFACES)   | Surfaces whose caller is not necessarily the person whose configuration this is.                                                                                                |
 |--------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`CONFIG_SHOWN`](_autosummary/ductus.outside.html.md#ductus.outside.CONFIG_SHOWN)      | The configuration file as shown to people.                                                                                                                                      |
-| [`SERVICES`](_autosummary/ductus.outside.html.md#ductus.outside.SERVICES)          | Every outside service ductus can ask.                                                                                                                                           |
+| [`SERVICES`](_autosummary/ductus.outside.html.md#ductus.outside.SERVICES)          | Every outside service ductus can ask, one file each in [`ductus.services`](_autosummary/ductus.services.html.md#module-ductus.services).                                 |
 | [`WEIGHTS`](_autosummary/ductus.outside.html.md#ductus.outside.WEIGHTS)           | calling a person's writing a machine's is the expensive mistake, so a *moderate* machine label weighs less than a moderate human one, and a `weak` one says nothing either way. |
 
 ### Functions
 
-| [`called_over`](_autosummary/ductus.outside.html.md#ductus.outside.called_over)(surface)                            | Decorate a verb so that calls to it are known to come through `surface`.   |
-|--------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|
-| [`calling_from`](_autosummary/ductus.outside.html.md#ductus.outside.calling_from)(surface)                           | Declare the surface for everything called inside the block.                |
-| [`missing_for`](_autosummary/ductus.outside.html.md#ductus.outside.missing_for)(service, \*, surface)               | What still stands between a call from `surface` and sending text.          |
-| [`outside_detector`](_autosummary/ductus.outside.html.md#ductus.outside.outside_detector)(service, \*[, transport, ...]) | A detector, `(text, span) -> Iterator[Signal]`, that asks `service`.       |
-| [`preview`](_autosummary/ductus.outside.html.md#ductus.outside.preview)(service, text, \*[, surface])           | Exactly what would be sent, to where, and the estimated cost.              |
+| [`as_bearer`](_autosummary/ductus.outside.html.md#ductus.outside.as_bearer)(request, key)                         | Send the key as `Authorization: Bearer <key>`.                                                                        |
+|--------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|
+| [`called_over`](_autosummary/ductus.outside.html.md#ductus.outside.called_over)(surface)                            | Decorate a verb so that calls to it are known to come through `surface`.                                              |
+| [`calling_from`](_autosummary/ductus.outside.html.md#ductus.outside.calling_from)(surface)                           | Declare the surface for everything called inside the block.                                                           |
+| [`consult`](_autosummary/ductus.outside.html.md#ductus.outside.consult)(service, text, \*[, transport])         | Ask `service` about `text` and return its [`Answer`](_autosummary/ductus.outside.html.md#ductus.outside.Answer) and the disclosure. |
+| [`in_header`](_autosummary/ductus.outside.html.md#ductus.outside.in_header)(name)                                 | Send the key in the header `name`, as it is.                                                                          |
+| [`missing_for`](_autosummary/ductus.outside.html.md#ductus.outside.missing_for)(service, \*, surface)               | What still stands between a call from `surface` and sending text.                                                     |
+| [`outside_detector`](_autosummary/ductus.outside.html.md#ductus.outside.outside_detector)(service, \*[, transport, ...]) | A detector, `(text, span) -> Iterator[Signal]`, that asks `service`.                                                  |
+| [`preview`](_autosummary/ductus.outside.html.md#ductus.outside.preview)(service, text, \*[, surface])           | Exactly what would be sent, to where, and the estimated cost.                                                         |
+| [`standing`](_autosummary/ductus.outside.html.md#ductus.outside.standing)(service)                               | Whether the user has switched `service` on, and whether a key is there.                                               |
+| [`switch`](_autosummary/ductus.outside.html.md#ductus.outside.switch)(service, \*, on, surface[, interactive]) | Set `enabled` for `service` in the user's own file.                                                                   |
 
 ### Classes
 
-| [`Answer`](_autosummary/ductus.outside.html.md#ductus.outside.Answer)(passages[, version, unread])               | A service's reading of a whole text.                                            |
+| [`Answer`](_autosummary/ductus.outside.html.md#ductus.outside.Answer)(passages[, version, unread, ...])          | A service's reading of a whole text.                                            |
 |----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
 | [`Passage`](_autosummary/ductus.outside.html.md#ductus.outside.Passage)(quote, start, end, said, direction, band) | What a service said about one stretch, in its words and then in ductus's.       |
 | [`Request`](_autosummary/ductus.outside.html.md#ductus.outside.Request)(method, url[, body, headers, note_left])  | One HTTP request.                                                               |
@@ -1827,11 +1999,18 @@ set()
 | [`SentThenFailed`](_autosummary/ductus.outside.html.md#ductus.outside.SentThenFailed)(facts, error) | Something failed after the text had left.                                        |
 | [`ServiceFailed`](_autosummary/ductus.outside.html.md#ductus.outside.ServiceFailed)                | A service did not give a usable answer.                                          |
 
-### *class* ductus.outside.Answer(passages, version='', unread=0)
+### *class* ductus.outside.Answer(passages, version='', unread=0, document='', raw=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
-A service’s reading of a whole text. `unread` counts labels not understood.
+A service’s reading of a whole text.
+
+`passages` are its statements about stretches of the text. `document` is what it
+called the whole text, in its own words (`"Mixed"`, `"human, high confidence"`):
+disclosed beside the reading and never part of any verdict. `unread` counts the
+labels that were not understood. `raw` is the answer as it came, probabilities and
+all; it is the escape hatch for a caller who wants what ductus does not read, and
+nothing in ductus reads it.
 
 ### ductus.outside.CONFIG_SHOWN *= '~/.config/ductus/config.yaml'*
 
@@ -1853,8 +2032,9 @@ What a service said about one stretch, in its words and then in ductus’s.
 `said` is the service’s label. `direction` is one of
 [`ductus.base.DIRECTIONS`](_autosummary/ductus.base.html.md#ductus.base.DIRECTIONS). `band` is `strong`, `moderate` or `weak`:
 how firmly the service itself put it, never a number. `quote`, `start` and
-`end` may be handed over as the service gave them, wrong or missing: they are
-checked against the text before anything rests on them.
+`end` may be handed over as the service gave them, wrong or missing (`-1` for
+a service that gives no offsets): they are checked against the text before anything
+rests on them, and the words are searched for when the offsets do not hold.
 
 ### ductus.outside.REMOTE_SURFACES *= ('mcp', 'http')*
 
@@ -1865,16 +2045,18 @@ Each needs its own entry in `allow_from`.
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
-One HTTP request. `headers` stays out of `repr`: the key ends up there.
+One HTTP request. `body` and `headers` stay out of `repr`: the text is in
+one and the key in the other, and a `repr` ends up in tracebacks and logs.
 
 `note_left` is for the transport to say whether the body has gone out: `no`,
 `maybe` (just before writing it) or `yes` (once written). One that never calls it
 is taken to have sent the text if it returns, and maybe if it does not.
 
-### ductus.outside.SERVICES *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Service](_autosummary/ductus.outside.html.md#ductus.outside.Service)]* *= {'pangram': Service(name='pangram', title='Pangram', request=<function \_pangram_request>, read=<function \_pangram_read>, key_env='PANGRAM_API_KEY', key_header='x-api-key', cost_usd=<function \_pangram_cost>, price="$0.05 per started 100 words (vendor's price page, 23 Dec 2026)", keeps='Pangram stores submitted text in the United States until you ask for its deletion or 365 days after your license expires, whichever comes first, and says it does not train on it (its own pages, 23 Dec 2026)', min_words=50, max_chars=20000, timeout=60.0)}*
+### ductus.outside.SERVICES *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Service](_autosummary/ductus.services.base.html.md#ductus.services.base.Service)]* *= {'gptzero': Service(name='gptzero', title='GPTZero', request=<function request>, read=<function read>, key_env='GPTZERO_API_KEY', cost_usd=<function cost>, price="sold by monthly plan; about $0.15 per 1,000 words (a third party's figure, 3 Dec 2026)", keeps="GPTZero's developer page says API documents are not stored and never used for training, while the policy of its new owner, Superhuman, says content trains models unless that is switched off in the account; check the account setting (their pages, 23 Dec 2026)", auth=<function in_header.<locals>.authorize>, options=(('modelVersion', 'which GPTZero model reads the text (default: its latest)'),), min_words=1, max_chars=20000, timeout=60.0, returns='one call on the whole text with a confidence category, and which sentences it highlights as AI, without offsets'), 'pangram': Service(name='pangram', title='Pangram', request=<function request>, read=<function read>, key_env='PANGRAM_API_KEY', cost_usd=<function cost>, price="$0.05 per started 100 words (vendor's price page, 23 Dec 2026)", keeps='Pangram stores submitted text in the United States until you ask for its deletion or 365 days after your license expires, whichever comes first, and says it does not train on it (its own pages, 23 Dec 2026)', auth=<function in_header.<locals>.authorize>, options=(('model', 'which Pangram model reads the text (default pangram-4)'),), min_words=50, max_chars=20000, timeout=60.0, returns='a label and a coarse confidence band for each window, with offsets, and one word for the whole text')}*
 
-Every outside service ductus can ask. Separate from `DETECTORS` so that code which
-runs “all the detectors” can never include one.
+Every outside service ductus can ask, one file each in [`ductus.services`](_autosummary/ductus.services.html.md#module-ductus.services).
+Separate from `DETECTORS` so that code which runs “all the detectors” can never
+include one.
 
 ### *exception* ductus.outside.SentThenFailed(facts, error)
 
@@ -1885,7 +2067,7 @@ Something failed after the text had left. The message says so, and to whom.
 Whoever sees the error has no report to read it in, and has still been billed.
 `outside` holds the same facts `report.meta["outside"]` would have.
 
-### *class* ductus.outside.Service(name, title, request, read, key_env, key_header, cost_usd, price, keeps, min_words=1, max_chars=20000, timeout=60.0)
+### *class* ductus.outside.Service(name, title, request, read, key_env, cost_usd, price, keeps, auth=<function in_header.<locals>.authorize>, options=(), min_words=1, max_chars=20000, timeout=60.0, returns='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1894,7 +2076,19 @@ An outside service: how to ask it, and what a user should know before agreeing.
 `request(text)` builds the one request that carries the text. `read(first, call,
 wait)` turns its parsed JSON answer into an [`Answer`](_autosummary/ductus.outside.html.md#ductus.outside.Answer); `call(request)` makes
 a follow-up request and `wait(seconds)` pauses, both within the time limit, for a
-service that has to be polled.
+service that has to be polled (an asynchronous job).
+
+`auth(request, key)` puts the key where the service wants it (default: the
+`x-api-key` header). `options` names the request fields a user may set in their
+own configuration (`options: {model: ...}`), each with what it does; nothing else
+in the request can be changed, so no option can redirect the text or publish it. A
+service that declares an option naming the field that carries the text, or a field
+that is not a plain string (a switch such as `public_dashboard_link`), is refused
+when it is built.
+
+`returns` says in a line what the service answers. Whatever it calls the whole
+text is a word from a fixed vocabulary, chosen by its adapter; any other word is
+dropped, so a format change on the vendor’s side cannot put a number in a report.
 
 ### *exception* ductus.outside.ServiceFailed
 
@@ -1917,6 +2111,13 @@ judgments, not measurements; nothing here has been fitted.
 * **Type:**
   `(direction, band) -> weight`. The error costs are explicit and not flat
 
+### ductus.outside.as_bearer(request, key)
+
+Send the key as `Authorization: Bearer <key>`.
+
+* **Return type:**
+  [`Request`](_autosummary/ductus.services.base.html.md#ductus.services.base.Request)
+
 ### ductus.outside.called_over(surface)
 
 Decorate a verb so that calls to it are known to come through `surface`.
@@ -1937,6 +2138,29 @@ Declare the surface for everything called inside the block.
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`None`](https://docs.python.org/3/builtins/constants.html#None)]
+
+### ductus.outside.consult(service, text, `*`, transport=None)
+
+Ask `service` about `text` and return its [`Answer`](_autosummary/ductus.outside.html.md#ductus.outside.Answer) and the disclosure.
+
+The escape hatch, for Python callers only: `answer.raw` is the service’s answer as
+it came, probabilities included, for whoever needs what ductus does not read. It goes
+to the caller and nowhere else: no report, renderer or surface reads it, so it never
+becomes one of ductus’s findings. `answer` is `None` when nothing usable came
+back, and the disclosure says why, and whether the text left.
+
+The permission is the same as for [`ductus.gauge()`](_autosummary/ductus.html.md#ductus.gauge): the service must be switched
+on in the user’s own file, and this call names it.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Answer`](_autosummary/ductus.services.base.html.md#ductus.services.base.Answer) | [`None`](https://docs.python.org/3/builtins/constants.html#None), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+### ductus.outside.in_header(name)
+
+Send the key in the header `name`, as it is. The default way.
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Request`](_autosummary/ductus.services.base.html.md#ductus.services.base.Request), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`Request`](_autosummary/ductus.services.base.html.md#ductus.services.base.Request)]
 
 ### ductus.outside.missing_for(service, `*`, surface)
 
@@ -1985,6 +2209,36 @@ The request is built by the function the real call uses.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
+### ductus.outside.standing(service)
+
+Whether the user has switched `service` on, and whether a key is there.
+
+Says *that* a key is set, never which. A configuration that cannot be read is
+reported, not raised, so that a listing of every provider still works.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### ductus.outside.switch(service, \*, on, surface, interactive=<function <lambda>>)
+
+Set `enabled` for `service` in the user’s own file. The consent, written down.
+
+This is what editing [`CONFIG_SHOWN`](_autosummary/ductus.outside.html.md#ductus.outside.CONFIG_SHOWN) by hand does, and nothing more: it changes
+`enabled` and leaves every other setting as it was. It works only from the user’s
+own Python (`surface="python"`) or their own command line (`"cli"`), and there
+only in a terminal, so a program running the command without one (an agent’s shell)
+is refused; over MCP or HTTP it is refused, since a caller there is not necessarily
+the person the file speaks for. A file with comments is refused rather than
+rewritten, because rewriting would lose them; the message says what to add by hand.
+A configuration that is a link is written through to the file it points at. The
+file is written whole or not at all, readable only by the user.
+
+The answer repeats where the text would go, the price and what is kept, and says
+what, if anything, still stops a text from being sent (a key, typically).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
 
 # _autosummary/ductus.render.html.md
 
@@ -2023,10 +2277,41 @@ True
 
 ### Functions
 
-| [`to_html`](_autosummary/ductus.render.html.md#ductus.render.to_html)(report, \*[, text, title, subtitle])   | A single self-contained HTML file.                               |
-|-------------------------------------------------------------------------------------------------|------------------------------------------------------------------|
-| [`to_json`](_autosummary/ductus.render.html.md#ductus.render.to_json)(report, \*[, indent])                  | The whole report, serialized.                                    |
-| [`to_markdown`](_autosummary/ductus.render.html.md#ductus.render.to_markdown)(report, \*[, text, title])         | A readable diagnosis: synopsis first, then the flagged segments. |
+| [`compare_to_markdown`](_autosummary/ductus.render.html.md#ductus.render.compare_to_markdown)(result)                  | The side-by-side view of [`ductus.tools.compare()`](_autosummary/ductus.tools.html.md#ductus.tools.compare), as markdown.   |
+|-----------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
+| [`outside_facts`](_autosummary/ductus.render.html.md#ductus.render.outside_facts)(meta)                          | What left the machine, one paragraph per outside service, or an empty list.                                                           |
+| [`to_html`](_autosummary/ductus.render.html.md#ductus.render.to_html)(report, \*[, text, title, subtitle]) | A single self-contained HTML file.                                                                                                    |
+| [`to_json`](_autosummary/ductus.render.html.md#ductus.render.to_json)(report, \*[, indent])                | The whole report, serialized.                                                                                                         |
+| [`to_markdown`](_autosummary/ductus.render.html.md#ductus.render.to_markdown)(report, \*[, text, title])       | A readable diagnosis: synopsis first, then the flagged segments.                                                                      |
+
+### ductus.render.compare_to_markdown(result)
+
+The side-by-side view of [`ductus.tools.compare()`](_autosummary/ductus.tools.html.md#ductus.tools.compare), as markdown.
+
+ductus’s verdict and each service’s word for the whole text sit in separate columns
+on purpose: the first is a reading this package stands behind, the second an
+opinion it only reports.
+
+```pycon
+>>> result = {"segments": 1, "segmenter": "paragraph", "outside": [], "readers": [
+...     {"reader": "ductus", "where": "here", "verdict": "uncertain", "whole_text": "",
+...      "machine": 0, "human": 0, "note": ""}]}
+>>> compare_to_markdown(result).splitlines()[0]
+'# Side by side'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### ductus.render.outside_facts(meta)
+
+What left the machine, one paragraph per outside service, or an empty list.
+
+Shared by the markdown and HTML renderers, like `_readers_facts()`, and said
+whether or not the service answered: the text may have left either way.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### ductus.render.to_html(report, `*`, text=None, title='Where this reads as machine-written', subtitle='')
 
@@ -2123,6 +2408,7 @@ argument; see `misc/docs/roadmap.md`.
 | [`aggregate`](_autosummary/ductus.score.html.md#ductus.score.aggregate)(signals, \*[, n_chars])         | Reduce evidence to `(lean, strength, label)`.                                                                         |
 |--------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|
 | [`density_aggregate`](_autosummary/ductus.score.html.md#ductus.score.density_aggregate)(signals, \*[, n_chars]) | Like [`aggregate()`](_autosummary/ductus.score.html.md#ductus.score.aggregate), but `strength` is an evidence *rate*, not a total. |
+| [`leanings`](_autosummary/ductus.score.html.md#ductus.score.leanings)(report, names)                   | How many segments the detectors `names` lean machine, and how many human.                                             |
 | [`roll_up`](_autosummary/ductus.score.html.md#ductus.score.roll_up)(segments, \*[, n_chars])          | A document verdict computed from the **segment verdicts**, not the signal pool.                                       |
 
 ### ductus.score.EVIDENCE_FULL *= 1.5*
@@ -2205,6 +2491,23 @@ True
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### ductus.score.leanings(report, names)
+
+How many segments the detectors `names` lean machine, and how many human.
+
+What each reader *said*, for a side-by-side view, not a verdict: a signal that weighs
+nothing here (a service’s, in a segment that is the whole text) still shows which
+way it points.
+
+```pycon
+>>> from ductus.core import gauge
+>>> leanings(gauge("It is important to note that this is a robust tapestry."), {"tells"})
+(1, 0)
+```
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
 ### ductus.score.roll_up(segments, `*`, n_chars=None)
 
@@ -2350,6 +2653,343 @@ Resolve `segmenter` (a name or a callable) and run it over `text`.
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Span`](_autosummary/ductus.base.html.md#ductus.base.Span)]
+
+
+# _autosummary/ductus.services.html.md
+
+# ductus.services
+
+The outside detection services ductus can ask, one file each.
+
+A provider file defines `SERVICE`, a [`ductus.services.base.Service`](_autosummary/ductus.services.base.html.md#ductus.services.base.Service), and
+nothing else is needed: [`ductus.outside.SERVICES`](_autosummary/ductus.outside.html.md#ductus.outside.SERVICES) is built from [`PROVIDED`](_autosummary/ductus.services.html.md#ductus.services.PROVIDED).
+Adding a provider is a new file here and one line below. Permission, limits, anchoring,
+failure and disclosure are in [`ductus.outside`](_autosummary/ductus.outside.html.md#module-ductus.outside), the same for all of them; the
+design, and the providers left open with what each would need, is
+`misc/docs/provider-facade-decision.md`.
+
+Importing this package imports no HTTP client: a request is only built, never sent,
+until [`ductus.outside`](_autosummary/ductus.outside.html.md#module-ductus.outside) hands it to a transport.
+
+```pycon
+>>> [s.name for s in PROVIDED]
+['pangram', 'gptzero']
+```
+
+### Module Attributes
+
+| [`PROVIDED`](_autosummary/ductus.services.html.md#ductus.services.PROVIDED)   | the one ductus recommends first.   |
+|-------------------------------------------------------------|------------------------------------|
+
+### ductus.services.PROVIDED *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[Service](_autosummary/ductus.services.base.html.md#ductus.services.base.Service), ...]* *= (Service(name='pangram', title='Pangram', request=<function request>, read=<function read>, key_env='PANGRAM_API_KEY', cost_usd=<function cost>, price="$0.05 per started 100 words (vendor's price page, 23 Dec 2026)", keeps='Pangram stores submitted text in the United States until you ask for its deletion or 365 days after your license expires, whichever comes first, and says it does not train on it (its own pages, 23 Dec 2026)', auth=<function in_header.<locals>.authorize>, options=(('model', 'which Pangram model reads the text (default pangram-4)'),), min_words=50, max_chars=20000, timeout=60.0, returns='a label and a coarse confidence band for each window, with offsets, and one word for the whole text'), Service(name='gptzero', title='GPTZero', request=<function request>, read=<function read>, key_env='GPTZERO_API_KEY', cost_usd=<function cost>, price="sold by monthly plan; about $0.15 per 1,000 words (a third party's figure, 3 Dec 2026)", keeps="GPTZero's developer page says API documents are not stored and never used for training, while the policy of its new owner, Superhuman, says content trains models unless that is switched off in the account; check the account setting (their pages, 23 Dec 2026)", auth=<function in_header.<locals>.authorize>, options=(('modelVersion', 'which GPTZero model reads the text (default: its latest)'),), min_words=1, max_chars=20000, timeout=60.0, returns='one call on the whole text with a confidence category, and which sentences it highlights as AI, without offsets'))*
+
+the one ductus recommends first.
+
+* **Type:**
+  In the order they are offered
+
+### Modules
+
+| [`base`](_autosummary/ductus.services.base.html.md#module-ductus.services.base)       | What an outside detection service is: the contract every provider file fills in.          |
+|-----------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| [`gptzero`](_autosummary/ductus.services.gptzero.html.md#module-ductus.services.gptzero) | GPTZero: a call on the whole text, with a confidence category, and highlighted sentences. |
+| [`pangram`](_autosummary/ductus.services.pangram.html.md#module-ductus.services.pangram) | Pangram: a label and a coarse confidence band for each window, with offsets.              |
+
+
+# _autosummary/ductus.services.base.html.md
+
+# ductus.services.base
+
+What an outside detection service is: the contract every provider file fills in.
+
+A provider is one [`Service`](_autosummary/ductus.services.base.html.md#ductus.services.base.Service) record: how to build the one request that carries
+the text, how to read the answer into an [`Answer`](_autosummary/ductus.services.base.html.md#ductus.services.base.Answer), how the key travels, and the
+facts a person needs before agreeing (host, price, what is kept). Everything else
+(permission, limits, the time limit, anchoring, failure and disclosure) lives in
+[`ductus.outside`](_autosummary/ductus.outside.html.md#module-ductus.outside) and is the same for all of them.
+
+This module imports nothing from the rest of `ductus` on purpose: provider files
+import from here, and [`ductus.outside`](_autosummary/ductus.outside.html.md#module-ductus.outside) imports the providers, so there is no cycle.
+
+**What an adapter may read.** A service’s own words about a stretch of text: its label,
+and which of its coarse bands the label is in. If a service answers only in numbers, an
+adapter may turn a number into a band **only at a cut the vendor itself publishes**;
+ductus never picks a threshold on a vendor’s score. Whatever it reads stops at the
+[`Answer`](_autosummary/ductus.services.base.html.md#ductus.services.base.Answer): no number crosses into a report (`misc/docs/why-no-percentage.md`).
+The one exception is `Answer.raw`, the service’s answer as it came, which no
+report, renderer or surface ever reads (see [`ductus.outside.consult()`](_autosummary/ductus.outside.html.md#ductus.outside.consult)).
+
+```pycon
+>>> r = in_header("x-api-key")(Request("POST", "https://x.invalid"), "k")
+>>> dict(r.headers)
+{'x-api-key': 'k'}
+>>> dict(as_bearer(Request("POST", "https://x.invalid"), "k").headers)
+{'authorization': 'Bearer k'}
+```
+
+### Functions
+
+| [`as_bearer`](_autosummary/ductus.services.base.html.md#ductus.services.base.as_bearer)(request, key)   | Send the key as `Authorization: Bearer <key>`.                        |
+|----------------------------------------------------------------------------|-----------------------------------------------------------------------|
+| [`in_header`](_autosummary/ductus.services.base.html.md#ductus.services.base.in_header)(name)           | Send the key in the header `name`, as it is.                          |
+| [`words`](_autosummary/ductus.services.base.html.md#ductus.services.base.words)(text)               | How many words, as every service here counts them: runs of non-space. |
+
+### Classes
+
+| [`Answer`](_autosummary/ductus.services.base.html.md#ductus.services.base.Answer)(passages[, version, unread, ...])          | A service's reading of a whole text.                                            |
+|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
+| [`Passage`](_autosummary/ductus.services.base.html.md#ductus.services.base.Passage)(quote, start, end, said, direction, band) | What a service said about one stretch, in its words and then in ductus's.       |
+| [`Request`](_autosummary/ductus.services.base.html.md#ductus.services.base.Request)(method, url[, body, headers, note_left])  | One HTTP request.                                                               |
+| [`Service`](_autosummary/ductus.services.base.html.md#ductus.services.base.Service)(name, title, request, read, key_env, ...) | An outside service: how to ask it, and what a user should know before agreeing. |
+
+### Exceptions
+
+| [`ServiceFailed`](_autosummary/ductus.services.base.html.md#ductus.services.base.ServiceFailed)   | A service did not give a usable answer.   |
+|------------------------------------------------------------------|-------------------------------------------|
+
+### *class* ductus.services.base.Answer(passages, version='', unread=0, document='', raw=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+A service’s reading of a whole text.
+
+`passages` are its statements about stretches of the text. `document` is what it
+called the whole text, in its own words (`"Mixed"`, `"human, high confidence"`):
+disclosed beside the reading and never part of any verdict. `unread` counts the
+labels that were not understood. `raw` is the answer as it came, probabilities and
+all; it is the escape hatch for a caller who wants what ductus does not read, and
+nothing in ductus reads it.
+
+### *class* ductus.services.base.Passage(quote, start, end, said, direction, band)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+What a service said about one stretch, in its words and then in ductus’s.
+
+`said` is the service’s label. `direction` is one of
+[`ductus.base.DIRECTIONS`](_autosummary/ductus.base.html.md#ductus.base.DIRECTIONS). `band` is `strong`, `moderate` or `weak`:
+how firmly the service itself put it, never a number. `quote`, `start` and
+`end` may be handed over as the service gave them, wrong or missing (`-1` for
+a service that gives no offsets): they are checked against the text before anything
+rests on them, and the words are searched for when the offsets do not hold.
+
+### *class* ductus.services.base.Request(method, url, body=None, headers=dict(), note_left=<function Request.<lambda>>)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One HTTP request. `body` and `headers` stay out of `repr`: the text is in
+one and the key in the other, and a `repr` ends up in tracebacks and logs.
+
+`note_left` is for the transport to say whether the body has gone out: `no`,
+`maybe` (just before writing it) or `yes` (once written). One that never calls it
+is taken to have sent the text if it returns, and maybe if it does not.
+
+### *class* ductus.services.base.Service(name, title, request, read, key_env, cost_usd, price, keeps, auth=<function in_header.<locals>.authorize>, options=(), min_words=1, max_chars=20000, timeout=60.0, returns='')
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+An outside service: how to ask it, and what a user should know before agreeing.
+
+`request(text)` builds the one request that carries the text. `read(first, call,
+wait)` turns its parsed JSON answer into an [`Answer`](_autosummary/ductus.services.base.html.md#ductus.services.base.Answer); `call(request)` makes
+a follow-up request and `wait(seconds)` pauses, both within the time limit, for a
+service that has to be polled (an asynchronous job).
+
+`auth(request, key)` puts the key where the service wants it (default: the
+`x-api-key` header). `options` names the request fields a user may set in their
+own configuration (`options: {model: ...}`), each with what it does; nothing else
+in the request can be changed, so no option can redirect the text or publish it. A
+service that declares an option naming the field that carries the text, or a field
+that is not a plain string (a switch such as `public_dashboard_link`), is refused
+when it is built.
+
+`returns` says in a line what the service answers. Whatever it calls the whole
+text is a word from a fixed vocabulary, chosen by its adapter; any other word is
+dropped, so a format change on the vendor’s side cannot put a number in a report.
+
+### *exception* ductus.services.base.ServiceFailed
+
+Bases: [`Exception`](https://docs.python.org/3/builtins/exceptions.html#Exception)
+
+A service did not give a usable answer. The message is safe to show anyone.
+
+Adapters raise it with their own words, never with the service’s response or a
+transport’s error text, either of which could carry the text or the key.
+
+### ductus.services.base.as_bearer(request, key)
+
+Send the key as `Authorization: Bearer <key>`.
+
+* **Return type:**
+  [`Request`](_autosummary/ductus.services.base.html.md#ductus.services.base.Request)
+
+### ductus.services.base.in_header(name)
+
+Send the key in the header `name`, as it is. The default way.
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Request`](_autosummary/ductus.services.base.html.md#ductus.services.base.Request), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`Request`](_autosummary/ductus.services.base.html.md#ductus.services.base.Request)]
+
+### ductus.services.base.words(text)
+
+How many words, as every service here counts them: runs of non-space.
+
+```pycon
+>>> words("  two\nwords ")
+2
+```
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
+
+# _autosummary/ductus.services.gptzero.html.md
+
+# ductus.services.gptzero
+
+GPTZero: a call on the whole text, with a confidence category, and highlighted sentences.
+
+The runner-up in `misc/docs/research/outside-detectors.md`: as careful as Pangram in
+two of the four independent tests, and the most widely used of the dedicated detectors.
+The API answers at once (no job to poll).
+
+Read from GPTZero’s API reference (`docs.gptzero.me`, 29 Dec 2026):
+`POST https://api.gptzero.me/v2/predict/text` with `document`; the key in
+`x-api-key`. Each of `documents[]` has `predicted_class` (`human`, `ai`,
+`mixed`), `confidence_category` (`high`, `medium`, `low`, `reject`) and
+`sentences[]`, each with `sentence` and `highlight_sentence_for_ai`. Sentences
+carry no offsets, so they are found by their words. The probabilities beside them are
+not read.
+
+**How its words become passages.** GPTZero states a confidence for its call on the
+whole text, and only a yes or no for each sentence. So a sentence weighs only as firmly
+as the document call that agrees with it, and never more than `moderate`: the vendor
+rates its confidence for the document, not for any one sentence, and ductus does not
+invent a sentence-level band it never published.
+
+- a highlighted sentence argues *machine*, in the band of the call (at most moderate),
+  when the call is `ai` or `mixed`; under a `human` call it stands alone and is
+  weak, which says nothing;
+- under a `human` call, a sentence it did not highlight argues *human*, in the band
+  of the call (at most moderate);
+- under an `ai` or `mixed` call, a sentence it did not highlight gets no statement:
+  not being highlighted is not being called human;
+- `reject` (its own “too uncertain to call”) means no statement about anything, and
+  no word for the whole text either. A class or category it has not documented is the
+  same, and every sentence counts as unread.
+
+```pycon
+>>> SERVICE.host
+'api.gptzero.me'
+>>> read({"documents": [{"predicted_class": "ai", "confidence_category": "high",
+...   "sentences": [{"sentence": "One.", "highlight_sentence_for_ai": True},
+...                 {"sentence": "Two.", "highlight_sentence_for_ai": False}]}]},
+...   None, None).passages[0].direction
+'machine'
+```
+
+### Module Attributes
+
+| [`BANDS`](_autosummary/ductus.services.gptzero.html.md#ductus.services.gptzero.BANDS)         | capped at moderate, because the category is about the whole text.   |
+|----------------------------------------------------------------|---------------------------------------------------------------------|
+| [`CALLS`](_autosummary/ductus.services.gptzero.html.md#ductus.services.gptzero.CALLS)         | The document classes it documents.                                  |
+| [`MACHINE_CALLS`](_autosummary/ductus.services.gptzero.html.md#ductus.services.gptzero.MACHINE_CALLS) | Its document classes that involve a machine.                        |
+
+### Functions
+
+| [`cost`](_autosummary/ductus.services.gptzero.html.md#ductus.services.gptzero.cost)(text)   | About $0.15 per 1,000 words, the third-party figure in the research note.   |
+|---------------------------------------------------------------|-----------------------------------------------------------------------------|
+| `read`(first, call, wait)                                     |                                                                             |
+| `request`(text)                                               |                                                                             |
+
+### ductus.services.gptzero.BANDS *= {'high': 'moderate', 'low': 'weak', 'medium': 'moderate'}*
+
+capped at
+moderate, because the category is about the whole text. `reject` is absent on purpose.
+
+* **Type:**
+  GPTZero’s confidence categories, in ductus’s bands for a *sentence*
+
+### ductus.services.gptzero.CALLS *= ('human', 'ai', 'mixed')*
+
+The document classes it documents.
+
+### ductus.services.gptzero.MACHINE_CALLS *= ('ai', 'mixed')*
+
+Its document classes that involve a machine. A highlight under one of them is backed.
+
+### ductus.services.gptzero.cost(text)
+
+About $0.15 per 1,000 words, the third-party figure in the research note.
+
+GPTZero sells the API by monthly plan, so this is what the words would cost at that
+rate, not what a call is billed. At least one cent.
+
+```pycon
+>>> cost("word " * 1000), cost("word")
+(0.15, 0.01)
+```
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+
+# _autosummary/ductus.services.pangram.html.md
+
+# ductus.services.pangram
+
+Pangram: a label and a coarse confidence band for each window, with offsets.
+
+The first outside service ductus supports, chosen because it makes the fewest false
+accusations, or ties for the fewest, in every independent test found
+(`misc/docs/research/outside-detectors.md`). The API is asynchronous: one request
+starts a task, then the task is polled until it has an answer.
+
+Read from Pangram’s API reference (`docs.pangram.com/api-reference/ai-detection`,
+29 Dec 2026): `POST /task` with `text` and `model`, then `GET /task/{id}` until
+`stage` is `STAGE_SUCCESS`; each window has `label`, `confidence`,
+`start_index`/`end_index` (into the text Pangram returns, which it may have
+normalised) and numbers ductus does not read.
+
+```pycon
+>>> SERVICE.host
+'text.external-api.pangram.com'
+>>> cost("word " * 250), cost("word")
+(0.15, 0.05)
+```
+
+### Module Attributes
+
+| [`LABELS`](_autosummary/ductus.services.pangram.html.md#ductus.services.pangram.LABELS)           | an independent check on essays that predate ChatGPT found many more false accusations once its "mixed" verdicts were counted as accusations (`misc/docs/research/outside-detectors.md`).   |
+|-------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`WHOLE_TEXT_WORDS`](_autosummary/ductus.services.pangram.html.md#ductus.services.pangram.WHOLE_TEXT_WORDS) | What it may call the whole text (`prediction_short`).                                                                                                                                      |
+
+### Functions
+
+| [`cost`](_autosummary/ductus.services.pangram.html.md#ductus.services.pangram.cost)(text)   | $0.05 for each started block of 100 words, and at least one block.   |
+|---------------------------------------------------------------|----------------------------------------------------------------------|
+| `read`(first, call, wait)                                     |                                                                      |
+| `request`(text)                                               |                                                                      |
+
+### ductus.services.pangram.LABELS *= {'AI-Assisted': 'neutral', 'AI-Generated': 'machine', 'Human Written': 'human'}*
+
+an independent check
+on essays that predate ChatGPT found many more false accusations once its “mixed”
+verdicts were counted as accusations (`misc/docs/research/outside-detectors.md`).
+
+* **Type:**
+  Pangram’s three labels. `AI-Assisted` is neutral on purpose
+
+### ductus.services.pangram.WHOLE_TEXT_WORDS *= ('AI', 'Human', 'Mixed', 'AI-Assisted')*
+
+What it may call the whole text (`prediction_short`). Any other word is dropped.
+
+### ductus.services.pangram.cost(text)
+
+$0.05 for each started block of 100 words, and at least one block.
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
 
 # _autosummary/ductus.tells.html.md
@@ -2546,16 +3186,20 @@ measure on reference texts, and `gauge(baseline=...)` sets the two side by side.
 
 ### Functions
 
-| [`baseline`](_autosummary/ductus.tools.html.md#ductus.tools.baseline)(sources, \*[, judgments_dir, k, ...])   | The multi-reader consensus density on reference texts, to read a new text beside.   |
-|---------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
-| [`detectors`](_autosummary/ductus.tools.html.md#ductus.tools.detectors)()                                      | The available detectors and what each one looks at.                                 |
-| [`gauge`](_autosummary/ductus.tools.html.md#ductus.tools.gauge)(source, \*[, format, segmenter, ...])      | Gauge how machine-written a text reads, and render the result.                      |
-| [`host_mutating`](_autosummary/ductus.tools.html.md#ductus.tools.host_mutating)(fn)                                | Mark a verb that changes the machine it runs on, rather than only reading.          |
-| [`host_paths`](_autosummary/ductus.tools.html.md#ductus.tools.host_paths)(\*\*roles)                            | Declare which parameters of a verb address the machine's own filesystem.            |
-| [`install_skills`](_autosummary/ductus.tools.html.md#ductus.tools.install_skills)(\*[, target, write])              | Link this package's shipped skills into an agent host's skills directory.           |
-| [`segmenters`](_autosummary/ductus.tools.html.md#ductus.tools.segmenters)()                                     | The available ways of cutting the text into scored units.                           |
-| [`tells`](_autosummary/ductus.tools.html.md#ductus.tools.tells)(\*[, tier])                                | The tells catalogue, optionally filtered to one tier (E, W or S).                   |
-| [`would_send`](_autosummary/ductus.tools.html.md#ductus.tools.would_send)(source, service)                      | Show exactly what an outside service would be sent, and the cost.                   |
+| [`baseline`](_autosummary/ductus.tools.html.md#ductus.tools.baseline)(sources, \*[, judgments_dir, k, ...])    | The multi-reader consensus density on reference texts, to read a new text beside.   |
+|----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| [`compare`](_autosummary/ductus.tools.html.md#ductus.tools.compare)(source, readers, \*[, format, segmenter]) | Put one text to several readers and show what each said, side by side.              |
+| [`detectors`](_autosummary/ductus.tools.html.md#ductus.tools.detectors)()                                       | The available detectors and what each one looks at.                                 |
+| [`gauge`](_autosummary/ductus.tools.html.md#ductus.tools.gauge)(source, \*[, format, segmenter, ...])       | Gauge how machine-written a text reads, and render the result.                      |
+| [`host_mutating`](_autosummary/ductus.tools.html.md#ductus.tools.host_mutating)(fn)                                 | Mark a verb that changes the machine it runs on, rather than only reading.          |
+| [`host_paths`](_autosummary/ductus.tools.html.md#ductus.tools.host_paths)(\*\*roles)                             | Declare which parameters of a verb address the machine's own filesystem.            |
+| [`install_skills`](_autosummary/ductus.tools.html.md#ductus.tools.install_skills)(\*[, target, write])               | Link this package's shipped skills into an agent host's skills directory.           |
+| [`providers`](_autosummary/ductus.tools.html.md#ductus.tools.providers)()                                       | Every reader ductus can put to a text, where it runs, and what it would take.       |
+| [`segmenters`](_autosummary/ductus.tools.html.md#ductus.tools.segmenters)()                                      | The available ways of cutting the text into scored units.                           |
+| [`switch_off`](_autosummary/ductus.tools.html.md#ductus.tools.switch_off)(service)                               | Switch an outside service off again.                                                |
+| [`switch_on`](_autosummary/ductus.tools.html.md#ductus.tools.switch_on)(service)                                | Switch an outside service on, in your own configuration file.                       |
+| [`tells`](_autosummary/ductus.tools.html.md#ductus.tools.tells)(\*[, tier])                                 | The tells catalogue, optionally filtered to one tier (E, W or S).                   |
+| [`would_send`](_autosummary/ductus.tools.html.md#ductus.tools.would_send)(source, service)                       | Show exactly what an outside service would be sent, and the cost.                   |
 
 ### ductus.tools.baseline(sources, `*`, judgments_dir=None, k=2, format='json', out=None)
 
@@ -2573,6 +3217,25 @@ reference texts are not included – only counts.
 
 It works on files only, so over HTTP (which refuses server paths) it always
 refuses; it is for the CLI, a local MCP host, and the library.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### ductus.tools.compare(source, readers, `*`, format='markdown', segmenter='paragraph')
+
+Put one text to several readers and show what each said, side by side.
+
+`readers` is a comma-separated list of providers (see [`providers()`](_autosummary/ductus.tools.html.md#ductus.tools.providers)): outside
+services such as `pangram` or `gptzero`, and detectors such as `classifier` or
+`binoculars`. ductus’s own deterministic reading is always the first row, and the
+only one that is a verdict. An outside service is asked only if you have switched
+it on, exactly as in [`gauge()`](_autosummary/ductus.tools.html.md#ductus.tools.gauge); one that is not is listed with what is missing,
+and nothing is sent to it. `format` is markdown or json.
+
+```pycon
+>>> print(compare("Sent it Friday. Two sites, not five.", "").splitlines()[0])
+# Side by side
+```
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -2671,6 +3334,27 @@ Defaults to `~/.claude/skills`. Dry-run unless `write` is passed.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
+### ductus.tools.providers()
+
+Every reader ductus can put to a text, where it runs, and what it would take.
+
+The facade’s registry, in one list: the detectors that run here (`kind`:
+`here`, or `local model` for those that need the `[local]` extra), and the
+outside services, with their host, price, what they keep, what they return, and,
+from your own command line or Python only, whether you have switched them on and
+whether a key is set (never the key).
+
+```pycon
+>>> by_kind = {p["name"]: p["kind"] for p in providers()}
+>>> "switched_on" in next(p for p in providers() if p["name"] == "pangram")
+False
+>>> by_kind["tells"], by_kind["classifier"], by_kind["pangram"]
+('here', 'local model', 'outside service')
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
 ### ductus.tools.segmenters()
 
 The available ways of cutting the text into scored units.
@@ -2682,6 +3366,28 @@ The available ways of cutting the text into scored units.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### ductus.tools.switch_off(service)
+
+Switch an outside service off again. Takes effect before the next text is sent.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### ductus.tools.switch_on(service)
+
+Switch an outside service on, in your own configuration file. This is consent.
+
+The same as setting `enabled: true` under `outside: <service>:` in
+`~/.config/ductus/config.yaml` by hand, which is what it writes. Only from your
+own terminal (`ductus switch-on pangram`); never over MCP or HTTP, nor from a
+program without a terminal. From your own Python, call
+`ductus.outside.switch(service, on=True, surface="python")`. The answer repeats
+where the text would go, the price and what is kept, and says what, if anything,
+still stops a text from being sent (a missing key, typically).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### ductus.tools.tells(`*`, tier=None)
 
@@ -2878,16 +3584,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 02:28 UTC** from commit 7fce087 on branch main, for **ductus 0.0.28** (from pyproject.toml).
+This documentation was built on **2026-12-29 12:05 UTC** from commit 20986ac on branch main, for **ductus 0.0.29** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.29) is behind the latest release on PyPI (0.0.30): `pip install ductus` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 7fce087e1b7fcc0512168661c2590a2cea6ff9b3 |
+| Commit              | 20986ac08d20a648c31ee1c46ef9c7b67098d2be |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2898,15 +3606,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/ductus                                                                 |
-| Run          | 51491479396                                                                   |
+| Run          | 52516514482                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 7fce087e1b7fcc0512168661c2590a2cea6ff9b3 (in the history of the built commit) |
+| Event commit | 20986ac08d20a648c31ee1c46ef9c7b67098d2be (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.32  |
+| epythet  | 0.2.36  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -2925,14 +3633,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.28, the same as the documented version.
+Latest release: 0.0.30, newer than the documented version (0.0.29).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/ductus && cd ductus
-git checkout 7fce087e1b7fcc0512168661c2590a2cea6ff9b3
-pip install "epythet==0.2.32"
+git checkout 20986ac08d20a648c31ee1c46ef9c7b67098d2be
+pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

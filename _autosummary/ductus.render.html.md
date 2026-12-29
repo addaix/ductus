@@ -33,10 +33,41 @@ True
 
 ### Functions
 
-| [`to_html`](#ductus.render.to_html)(report, \*[, text, title, subtitle])   | A single self-contained HTML file.                               |
-|-------------------------------------------------------------------------------------------------|------------------------------------------------------------------|
-| [`to_json`](#ductus.render.to_json)(report, \*[, indent])                  | The whole report, serialized.                                    |
-| [`to_markdown`](#ductus.render.to_markdown)(report, \*[, text, title])         | A readable diagnosis: synopsis first, then the flagged segments. |
+| [`compare_to_markdown`](#ductus.render.compare_to_markdown)(result)                  | The side-by-side view of [`ductus.tools.compare()`](ductus.tools.html.md#ductus.tools.compare), as markdown.   |
+|-----------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
+| [`outside_facts`](#ductus.render.outside_facts)(meta)                          | What left the machine, one paragraph per outside service, or an empty list.                                                           |
+| [`to_html`](#ductus.render.to_html)(report, \*[, text, title, subtitle]) | A single self-contained HTML file.                                                                                                    |
+| [`to_json`](#ductus.render.to_json)(report, \*[, indent])                | The whole report, serialized.                                                                                                         |
+| [`to_markdown`](#ductus.render.to_markdown)(report, \*[, text, title])       | A readable diagnosis: synopsis first, then the flagged segments.                                                                      |
+
+### ductus.render.compare_to_markdown(result)
+
+The side-by-side view of [`ductus.tools.compare()`](ductus.tools.html.md#ductus.tools.compare), as markdown.
+
+ductus’s verdict and each service’s word for the whole text sit in separate columns
+on purpose: the first is a reading this package stands behind, the second an
+opinion it only reports.
+
+```pycon
+>>> result = {"segments": 1, "segmenter": "paragraph", "outside": [], "readers": [
+...     {"reader": "ductus", "where": "here", "verdict": "uncertain", "whole_text": "",
+...      "machine": 0, "human": 0, "note": ""}]}
+>>> compare_to_markdown(result).splitlines()[0]
+'# Side by side'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### ductus.render.outside_facts(meta)
+
+What left the machine, one paragraph per outside service, or an empty list.
+
+Shared by the markdown and HTML renderers, like `_readers_facts()`, and said
+whether or not the service answered: the text may have left either way.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### ductus.render.to_html(report, `*`, text=None, title='Where this reads as machine-written', subtitle='')
 

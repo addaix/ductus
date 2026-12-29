@@ -1,0 +1,21 @@
+ductus.services
+===============
+
+.. automodule:: ductus.services
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      PROVIDED
+   
+.. rubric:: Modules
+
+.. autosummary::
+   :toctree:
+   :recursive:
+
+   base
+   gptzero
+   pangram

@@ -8,6 +8,8 @@ ductus.render
 
    .. autosummary::
    
+      compare_to_markdown
+      outside_facts
       to_html
       to_json
       to_markdown

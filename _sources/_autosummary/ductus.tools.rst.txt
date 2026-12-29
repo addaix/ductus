@@ -9,12 +9,16 @@ ductus.tools
    .. autosummary::
    
       baseline
+      compare
       detectors
       gauge
       host_mutating
       host_paths
       install_skills
+      providers
       segmenters
+      switch_off
+      switch_on
       tells
       would_send
    

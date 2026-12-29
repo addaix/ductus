@@ -1,36 +1,36 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-24T02:28:31Z",
+  "built_at": "2026-12-29T12:05:21Z",
   "package": {
     "name": "ductus",
-    "version": "0.0.28",
+    "version": "0.0.29",
     "display_name": "ductus",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "7fce087e1b7fcc0512168661c2590a2cea6ff9b3",
-    "short_commit": "7fce087",
+    "commit": "20986ac08d20a648c31ee1c46ef9c7b67098d2be",
+    "short_commit": "20986ac",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/ductus",
-    "commit_url": "https://github.com/addaix/ductus/commit/7fce087e1b7fcc0512168661c2590a2cea6ff9b3",
+    "commit_url": "https://github.com/addaix/ductus/commit/20986ac08d20a648c31ee1c46ef9c7b67098d2be",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/ductus",
-    "sha": "7fce087e1b7fcc0512168661c2590a2cea6ff9b3",
+    "sha": "20986ac08d20a648c31ee1c46ef9c7b67098d2be",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51491479396",
-    "run_url": "https://github.com/addaix/ductus/actions/runs/51491479396",
+    "run_id": "52516514482",
+    "run_url": "https://github.com/addaix/ductus/actions/runs/52516514482",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.32",
+    "epythet": "0.2.36",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -55,19 +55,21 @@
     "docs_dir": "docsrc"
   },
   "site": {
-    "modules_documented": 17,
-    "objects_documented": 129
+    "modules_documented": 22,
+    "objects_documented": 168
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.28",
-    "relation": "same",
+    "latest": "0.0.30",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/ductus && cd ductus\ngit checkout 7fce087e1b7fcc0512168661c2590a2cea6ff9b3\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/ductus && cd ductus\ngit checkout 20986ac08d20a648c31ee1c46ef9c7b67098d2be\npip install \"epythet==0.2.36\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.0.29) is behind the latest release on PyPI (0.0.30): `pip install ductus` gives newer code than these docs describe."
+    ]
   }
 }

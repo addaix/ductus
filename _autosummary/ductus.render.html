@@ -85,6 +85,7 @@
 <li class="toctree-l1 current" x-data="{ expanded: $el.classList.contains('current') ? true : false }"><a :class="{ 'expanded' : expanded }" @click="expanded = !expanded" class="reference internal expandable" href="../api.html">API reference<button @click.prevent.stop="expanded = !expanded" type="button" x-cloak=""><span class="sr-only"></span><svg fill="currentColor" height="18px" stroke="none" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></button></a><ul class="current" x-show="expanded">
 <li class="toctree-l2 current" x-data="{ expanded: $el.classList.contains('current') ? true : false }"><a :class="{ 'expanded' : expanded }" @click="expanded = !expanded" class="reference internal expandable" href="ductus.html">ductus<button @click.prevent.stop="expanded = !expanded" type="button" x-cloak=""><span class="sr-only"></span><svg fill="currentColor" height="18px" stroke="none" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></button></a><ul class="current" x-show="expanded">
 <li class="toctree-l3"><a class="reference internal" href="ductus.base.html">ductus.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.classifier.html">ductus.classifier</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.consensus.html">ductus.consensus</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.core.html">ductus.core</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.curvature.html">ductus.curvature</a></li>
@@ -97,6 +98,7 @@
 <li class="toctree-l3 current"><a class="current reference internal" href="#">ductus.render</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.score.html">ductus.score</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.segment.html">ductus.segment</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.services.html">ductus.services</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.tells.html">ductus.tells</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.tools.html">ductus.tools</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.wire.html">ductus.wire</a></li>
@@ -160,6 +162,12 @@ both meanings into one colour is what makes overlapping highlights unreadable.</
 <p class="rubric">Functions</p>
 <table class="autosummary longtable docutils align-default">
 <tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#ductus.render.compare_to_markdown" title="ductus.render.compare_to_markdown"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compare_to_markdown</span></code></a>(result)</p></td>
+<td><p>The side-by-side view of <a class="reference internal" href="ductus.tools.html#ductus.tools.compare" title="ductus.tools.compare"><code class="xref py py-func docutils literal notranslate"><span class="pre">ductus.tools.compare()</span></code></a>, as markdown.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#ductus.render.outside_facts" title="ductus.render.outside_facts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">outside_facts</span></code></a>(meta)</p></td>
+<td><p>What left the machine, one paragraph per outside service, or an empty list.</p></td>
+</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#ductus.render.to_html" title="ductus.render.to_html"><code class="xref py py-obj docutils literal notranslate"><span class="pre">to_html</span></code></a>(report, *[, text, title, subtitle])</p></td>
 <td><p>A single self-contained HTML file.</p></td>
 </tr>
@@ -171,6 +179,38 @@ both meanings into one colour is what makes overlapping highlights unreadable.</
 </tr>
 </tbody>
 </table>
+<dl class="py function">
+<dt class="sig sig-object py" id="ductus.render.compare_to_markdown">
+<span class="sig-prename descclassname"><span class="pre">ductus.render.</span></span><span class="sig-name descname"><span class="pre">compare_to_markdown</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ductus/render.html#compare_to_markdown"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.render.compare_to_markdown" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.render.compare_to_markdown'">¶</a></dt>
+<dd><p>The side-by-side view of <a class="reference internal" href="ductus.tools.html#ductus.tools.compare" title="ductus.tools.compare"><code class="xref py py-func docutils literal notranslate"><span class="pre">ductus.tools.compare()</span></code></a>, as markdown.</p>
+<p>ductus’s verdict and each service’s word for the whole text sit in separate columns
+on purpose: the first is a reading this package stands behind, the second an
+opinion it only reports.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">result</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"segments"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"segmenter"</span><span class="p">:</span> <span class="s2">"paragraph"</span><span class="p">,</span> <span class="s2">"outside"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"readers"</span><span class="p">:</span> <span class="p">[</span>
+</span><span id="line-2"><span class="gp">... </span>    <span class="p">{</span><span class="s2">"reader"</span><span class="p">:</span> <span class="s2">"ductus"</span><span class="p">,</span> <span class="s2">"where"</span><span class="p">:</span> <span class="s2">"here"</span><span class="p">,</span> <span class="s2">"verdict"</span><span class="p">:</span> <span class="s2">"uncertain"</span><span class="p">,</span> <span class="s2">"whole_text"</span><span class="p">:</span> <span class="s2">""</span><span class="p">,</span>
+</span><span id="line-3"><span class="gp">... </span>     <span class="s2">"machine"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"human"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"note"</span><span class="p">:</span> <span class="s2">""</span><span class="p">}]}</span>
+</span><span id="line-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">compare_to_markdown</span><span class="p">(</span><span class="n">result</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="line-5"><span class="go">'# Side by side'</span>
+</span></code></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="ductus.render.outside_facts">
+<span class="sig-prename descclassname"><span class="pre">ductus.render.</span></span><span class="sig-name descname"><span class="pre">outside_facts</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">meta</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ductus/render.html#outside_facts"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.render.outside_facts" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.render.outside_facts'">¶</a></dt>
+<dd><p>What left the machine, one paragraph per outside service, or an empty list.</p>
+<p>Shared by the markdown and HTML renderers, like <code class="xref py py-func docutils literal notranslate"><span class="pre">_readers_facts()</span></code>, and said
+whether or not the service answered: the text may have left either way.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
 <dl class="py function">
 <dt class="sig sig-object py" id="ductus.render.to_html">
 <span class="sig-prename descclassname"><span class="pre">ductus.render.</span></span><span class="sig-name descname"><span class="pre">to_html</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">report</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'Where</span> <span class="pre">this</span> <span class="pre">reads</span> <span class="pre">as</span> <span class="pre">machine-written'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subtitle</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ductus/render.html#to_html"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ductus.render.to_html" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ductus.render.to_html'">¶</a></dt>
@@ -223,6 +263,8 @@ both meanings into one colour is what makes overlapping highlights unreadable.</
 </div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
+<li><a :data-current="activeSection === '#ductus.render.compare_to_markdown'" class="reference internal" href="#ductus.render.compare_to_markdown"><code class="docutils literal notranslate"><span class="pre">compare_to_markdown()</span></code></a></li>
+<li><a :data-current="activeSection === '#ductus.render.outside_facts'" class="reference internal" href="#ductus.render.outside_facts"><code class="docutils literal notranslate"><span class="pre">outside_facts()</span></code></a></li>
 <li><a :data-current="activeSection === '#ductus.render.to_html'" class="reference internal" href="#ductus.render.to_html"><code class="docutils literal notranslate"><span class="pre">to_html()</span></code></a></li>
 <li><a :data-current="activeSection === '#ductus.render.to_json'" class="reference internal" href="#ductus.render.to_json"><code class="docutils literal notranslate"><span class="pre">to_json()</span></code></a></li>
 <li><a :data-current="activeSection === '#ductus.render.to_markdown'" class="reference internal" href="#ductus.render.to_markdown"><code class="docutils literal notranslate"><span class="pre">to_markdown()</span></code></a></li>
@@ -239,7 +281,7 @@ both meanings into one colour is what makes overlapping highlights unreadable.</
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=26ffa1e9"></script>
+<script src="../_static/documentation_options.js?v=828725f0"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

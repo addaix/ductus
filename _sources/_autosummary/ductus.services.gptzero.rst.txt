@@ -1,0 +1,22 @@
+ductus.services.gptzero
+=======================
+
+.. automodule:: ductus.services.gptzero
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      BANDS
+      CALLS
+      MACHINE_CALLS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      cost
+      read
+      request
+   

@@ -85,6 +85,7 @@
 <li class="toctree-l1 current" x-data="{ expanded: $el.classList.contains('current') ? true : false }"><a :class="{ 'expanded' : expanded }" @click="expanded = !expanded" class="reference internal expandable" href="../api.html">API reference<button @click.prevent.stop="expanded = !expanded" type="button" x-cloak=""><span class="sr-only"></span><svg fill="currentColor" height="18px" stroke="none" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></button></a><ul class="current" x-show="expanded">
 <li class="toctree-l2 current" x-data="{ expanded: $el.classList.contains('current') ? true : false }"><a :class="{ 'expanded' : expanded }" @click="expanded = !expanded" class="current reference internal expandable" href="#">ductus<button @click.prevent.stop="expanded = !expanded" type="button" x-cloak=""><span class="sr-only"></span><svg fill="currentColor" height="18px" stroke="none" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></button></a><ul x-cloak="" x-show="expanded">
 <li class="toctree-l3"><a class="reference internal" href="ductus.base.html">ductus.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.classifier.html">ductus.classifier</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.consensus.html">ductus.consensus</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.core.html">ductus.core</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.curvature.html">ductus.curvature</a></li>
@@ -97,6 +98,7 @@
 <li class="toctree-l3"><a class="reference internal" href="ductus.render.html">ductus.render</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.score.html">ductus.score</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.segment.html">ductus.segment</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ductus.services.html">ductus.services</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.tells.html">ductus.tells</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.tools.html">ductus.tools</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ductus.wire.html">ductus.wire</a></li>
@@ -554,41 +556,47 @@ overlapping words, their matches are merged into one that covers both.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="ductus.base.html#module-ductus.base" title="ductus.base"><code class="xref py py-obj docutils literal notranslate"><span class="pre">base</span></code></a></p></td>
 <td><p>The data model: where a finding lives, what it claims, and how much it weighs.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="ductus.consensus.html#module-ductus.consensus" title="ductus.consensus"><code class="xref py py-obj docutils literal notranslate"><span class="pre">consensus</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="ductus.classifier.html#module-ductus.classifier" title="ductus.classifier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">classifier</span></code></a></p></td>
+<td><p>An open, fine-tuned classifier, run on this machine: the free provider.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="ductus.consensus.html#module-ductus.consensus" title="ductus.consensus"><code class="xref py py-obj docutils literal notranslate"><span class="pre">consensus</span></code></a></p></td>
 <td><p>Several close readers, and the sentences at least <code class="docutils literal notranslate"><span class="pre">k</span></code> of them agree on.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="ductus.core.html#module-ductus.core" title="ductus.core"><code class="xref py py-obj docutils literal notranslate"><span class="pre">core</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="ductus.core.html#module-ductus.core" title="ductus.core"><code class="xref py py-obj docutils literal notranslate"><span class="pre">core</span></code></a></p></td>
 <td><p>The core: stream segments, or take the whole report.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="ductus.curvature.html#module-ductus.curvature" title="ductus.curvature"><code class="xref py py-obj docutils literal notranslate"><span class="pre">curvature</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="ductus.curvature.html#module-ductus.curvature" title="ductus.curvature"><code class="xref py py-obj docutils literal notranslate"><span class="pre">curvature</span></code></a></p></td>
 <td><p>Model-based detectors -- the <code class="docutils literal notranslate"><span class="pre">[local]</span></code> extra.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="ductus.data.html#module-ductus.data" title="ductus.data"><code class="xref py py-obj docutils literal notranslate"><span class="pre">data</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="ductus.data.html#module-ductus.data" title="ductus.data"><code class="xref py py-obj docutils literal notranslate"><span class="pre">data</span></code></a></p></td>
 <td><p>Bundled non-code data: the tells catalogue, agent skills, and the reader subagent.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="ductus.detect.html#module-ductus.detect" title="ductus.detect"><code class="xref py py-obj docutils literal notranslate"><span class="pre">detect</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="ductus.detect.html#module-ductus.detect" title="ductus.detect"><code class="xref py py-obj docutils literal notranslate"><span class="pre">detect</span></code></a></p></td>
 <td><p>The detectors -- the <code class="docutils literal notranslate"><span class="pre">detectors=</span></code> seam.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="ductus.http.html#module-ductus.http" title="ductus.http"><code class="xref py py-obj docutils literal notranslate"><span class="pre">http</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="ductus.http.html#module-ductus.http" title="ductus.http"><code class="xref py py-obj docutils literal notranslate"><span class="pre">http</span></code></a></p></td>
 <td><p>The HTTP surface: the same verbs the CLI dispatches, served over HTTP.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="ductus.limits.html#module-ductus.limits" title="ductus.limits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">limits</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="ductus.limits.html#module-ductus.limits" title="ductus.limits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">limits</span></code></a></p></td>
 <td><p>The measured limits of the shipped defaults: the one place their numbers live.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="ductus.mcp.html#module-ductus.mcp" title="ductus.mcp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mcp</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="ductus.mcp.html#module-ductus.mcp" title="ductus.mcp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mcp</span></code></a></p></td>
 <td><p>The MCP surface: the same verbs the CLI dispatches, emitted as MCP tools.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="ductus.outside.html#module-ductus.outside" title="ductus.outside"><code class="xref py py-obj docutils literal notranslate"><span class="pre">outside</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="ductus.outside.html#module-ductus.outside" title="ductus.outside"><code class="xref py py-obj docutils literal notranslate"><span class="pre">outside</span></code></a></p></td>
 <td><p>Outside AI-text detection services: off by default, and never on by accident.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="ductus.render.html#module-ductus.render" title="ductus.render"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="ductus.render.html#module-ductus.render" title="ductus.render"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render</span></code></a></p></td>
 <td><p>Turning a report into something a person reads: JSON, Markdown, or HTML.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="ductus.score.html#module-ductus.score" title="ductus.score"><code class="xref py py-obj docutils literal notranslate"><span class="pre">score</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="ductus.score.html#module-ductus.score" title="ductus.score"><code class="xref py py-obj docutils literal notranslate"><span class="pre">score</span></code></a></p></td>
 <td><p>Turning evidence into a lean -- the <code class="docutils literal notranslate"><span class="pre">aggregate=</span></code> seam.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="ductus.segment.html#module-ductus.segment" title="ductus.segment"><code class="xref py py-obj docutils literal notranslate"><span class="pre">segment</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="ductus.segment.html#module-ductus.segment" title="ductus.segment"><code class="xref py py-obj docutils literal notranslate"><span class="pre">segment</span></code></a></p></td>
 <td><p>Cutting a text into the units that get scored -- the <code class="docutils literal notranslate"><span class="pre">segmenter=</span></code> seam.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="ductus.services.html#module-ductus.services" title="ductus.services"><code class="xref py py-obj docutils literal notranslate"><span class="pre">services</span></code></a></p></td>
+<td><p>The outside detection services ductus can ask, one file each.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="ductus.tells.html#module-ductus.tells" title="ductus.tells"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tells</span></code></a></p></td>
 <td><p>The tells catalogue: named regular-expression patterns, tiered by confidence.</p></td>
@@ -647,7 +655,7 @@ overlapping words, their matches are merged into one that covers both.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=26ffa1e9"></script>
+<script src="../_static/documentation_options.js?v=828725f0"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

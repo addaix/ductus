@@ -48,6 +48,7 @@ argument; see `misc/docs/roadmap.md`.
 | [`aggregate`](#ductus.score.aggregate)(signals, \*[, n_chars])         | Reduce evidence to `(lean, strength, label)`.                                                                         |
 |--------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|
 | [`density_aggregate`](#ductus.score.density_aggregate)(signals, \*[, n_chars]) | Like [`aggregate()`](#ductus.score.aggregate), but `strength` is an evidence *rate*, not a total. |
+| [`leanings`](#ductus.score.leanings)(report, names)                   | How many segments the detectors `names` lean machine, and how many human.                                             |
 | [`roll_up`](#ductus.score.roll_up)(segments, \*[, n_chars])          | A document verdict computed from the **segment verdicts**, not the signal pool.                                       |
 
 ### ductus.score.EVIDENCE_FULL *= 1.5*
@@ -130,6 +131,23 @@ True
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### ductus.score.leanings(report, names)
+
+How many segments the detectors `names` lean machine, and how many human.
+
+What each reader *said*, for a side-by-side view, not a verdict: a signal that weighs
+nothing here (a service’s, in a segment that is the whole text) still shows which
+way it points.
+
+```pycon
+>>> from ductus.core import gauge
+>>> leanings(gauge("It is important to note that this is a robust tapestry."), {"tells"})
+(1, 0)
+```
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
 ### ductus.score.roll_up(segments, `*`, n_chars=None)
 

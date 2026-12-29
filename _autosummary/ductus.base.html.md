@@ -26,10 +26,11 @@ lean derived from them. A [`Report`](#ductus.base.Report) is the document-level 
 
 ### Module Attributes
 
-| [`SCHEMA_VERSION`](#ductus.base.SCHEMA_VERSION)   | Bumped when the serialized shape of a Report changes incompatibly.   |
-|-------------------------------------------------------------------|----------------------------------------------------------------------|
-| [`DIRECTIONS`](#ductus.base.DIRECTIONS)       | What a signal can argue for.                                         |
-| [`LABELS`](#ductus.base.LABELS)           | The coarse vocabulary a segment is labelled with.                    |
+| [`SCHEMA_VERSION`](#ductus.base.SCHEMA_VERSION)        | Bumped when the serialized shape of a Report changes incompatibly.                      |
+|------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| [`DIRECTIONS`](#ductus.base.DIRECTIONS)            | What a signal can argue for.                                                            |
+| [`OPAQUE_WEIGHT_CEILING`](#ductus.base.OPAQUE_WEIGHT_CEILING) | a model's number (`curvature`, `classifier`) or an outside service's label (`outside`). |
+| [`LABELS`](#ductus.base.LABELS)                | The coarse vocabulary a segment is labelled with.                                       |
 
 ### Classes
 
@@ -48,6 +49,16 @@ does not discriminate – it is kept because hiding it would be dishonest.
 
 The coarse vocabulary a segment is labelled with. Deliberately not a
 percentage: see `docs/why-no-percentage.md`.
+
+### ductus.base.OPAQUE_WEIGHT_CEILING *= 0.45*
+
+a model’s number
+(`curvature`, `classifier`) or an outside service’s label (`outside`). An
+opinion without reasons does not outvote evidence a reader can check. Every such
+table is held to it by `tests/test_providers.py`.
+
+* **Type:**
+  The most a single piece of evidence nobody can inspect may weigh
 
 ### *class* ductus.base.Report(text_sha256, n_chars, document, segments, detectors, segmenter, schema_version='1', calibration='uncalibrated', meta=dict())
 

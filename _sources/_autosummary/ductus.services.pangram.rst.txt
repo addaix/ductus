@@ -1,0 +1,21 @@
+ductus.services.pangram
+=======================
+
+.. automodule:: ductus.services.pangram
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      LABELS
+      WHOLE_TEXT_WORDS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      cost
+      read
+      request
+   

@@ -20,5 +20,6 @@ ductus.score
    
       aggregate
       density_aggregate
+      leanings
       roll_up
    

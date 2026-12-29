@@ -36,6 +36,7 @@
    :recursive:
 
    base
+   classifier
    consensus
    core
    curvature
@@ -48,6 +49,7 @@
    render
    score
    segment
+   services
    tells
    tools
    wire
